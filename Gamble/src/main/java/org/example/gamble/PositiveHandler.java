@@ -5,7 +5,7 @@ import javafx.scene.control.ButtonType;
 import javafx.stage.Window;
 
 public class PositiveHandler extends Handler {
-    private static final int WINNING = 3;
+    static final int WINNING = 3;
     private final Player player;
     private final Window owner;
 

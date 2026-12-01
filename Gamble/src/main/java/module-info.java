@@ -6,4 +6,5 @@ module org.example.gamble {
 
     opens org.example.gamble to javafx.fxml;
     exports org.example.gamble;
+    exports org.example.gamble.strategy;
 }

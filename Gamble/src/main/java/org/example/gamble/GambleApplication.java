@@ -8,6 +8,8 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.scene.transform.Scale;
 import javafx.stage.Stage;
+import org.example.gamble.strategy.GameCoordinator;
+import org.example.gamble.strategy.FirstWinStrategy;
 
 import javax.imageio.ImageIO;
 import java.awt.EventQueue;
@@ -23,6 +25,9 @@ public class GambleApplication extends Application {
     @Override
     public void start(Stage stage) throws IOException {
         FXMLLoader fxmlLoader = new FXMLLoader(GambleApplication.class.getResource("gamble-view.fxml"));
+        Player player = new Player("Игрок", 0);
+        GameCoordinator coordinator = new GameCoordinator(new FirstWinStrategy(), player::addNumber);
+        fxmlLoader.setControllerFactory(type -> new Controller(player, coordinator));
         VBox machine = fxmlLoader.load();
         machine.setManaged(false);
         Scale scale = new Scale();

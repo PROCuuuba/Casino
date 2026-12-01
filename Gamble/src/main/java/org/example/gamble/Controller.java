@@ -19,11 +19,17 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Window;
 import javafx.util.Duration;
+import org.example.gamble.strategy.GameCoordinator;
+import org.example.gamble.strategy.HallRoundResult;
 
 import java.net.URL;
 import java.util.ResourceBundle;
+import java.util.UUID;
 
 public class Controller implements Initializable {
+    static final String MACHINE_ID = "barkalov.gamble";
+    private static final int STAKE = 1;
+
     @FXML
     private StackPane coin;
     @FXML
@@ -49,9 +55,17 @@ public class Controller implements Initializable {
     @FXML
     private Label status;
 
-    private final Player player1 = new Player("Игрок", 0);
-    private ActionChain action = null;
+    private final Player player1;
+    private final GameCoordinator coordinator;
+    private ActionChain action;
+    private UUID roundId;
+    private int roundStake;
     private TranslateTransition coinBounce;
+
+    Controller(Player player, GameCoordinator coordinator) {
+        this.player1 = player;
+        this.coordinator = coordinator;
+    }
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
@@ -88,7 +102,7 @@ public class Controller implements Initializable {
             return;
 
         action = new ActionChain(player1, startButton.getScene().getWindow());
-        showRound("Выберите один из трёх мешочков.");
+        showRound(STAKE, "Выберите один из трёх мешочков.");
     }
 
     private void onBag(ActionEvent event) {
@@ -118,11 +132,19 @@ public class Controller implements Initializable {
 
     private void finishRound() {
         RoundResult result = action.process();
+        int prize = result.outcome() == RoundResult.Outcome.WIN ? PositiveHandler.WINNING : 0;
+        var outcome = switch (result.outcome()) {
+            case WIN -> HallRoundResult.Outcome.WIN;
+            case LOSS -> HallRoundResult.Outcome.LOSS;
+            case FREE_ROUND -> HallRoundResult.Outcome.FREE_ROUND;
+        };
+        coordinator.completeRound(new HallRoundResult(roundId, MACHINE_ID, roundStake, prize, outcome));
+
         if (result.replay()) {
             if (result.outcome() == RoundResult.Outcome.FREE_ROUND)
-                showRound("Бесплатный раунд. Выберите мешочек.");
+                showRound(0, "Бесплатный раунд. Выберите мешочек.");
             else if (init())
-                showRound("Новый раунд. Выберите мешочек.");
+                showRound(STAKE, "Новый раунд. Выберите мешочек.");
         } else {
             String message = "Игра окончена. Можно начать заново.";
             if (result.outcome() == RoundResult.Outcome.WIN)
@@ -133,7 +155,9 @@ public class Controller implements Initializable {
         }
     }
 
-    private void showRound(String message) {
+    private void showRound(int stake, String message) {
+        roundId = UUID.randomUUID();
+        roundStake = stake;
         bags.setDisable(false);
         updateView(message);
         bags.requestFocus();
@@ -149,7 +173,7 @@ public class Controller implements Initializable {
     }
 
     public boolean init() {
-        if (player1.pay(1))
+        if (player1.pay(STAKE))
             return true;
 
         action = null;
