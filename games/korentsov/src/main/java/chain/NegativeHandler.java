@@ -45,6 +45,8 @@ public class NegativeHandler extends Handler {
                 ? "Монетка потеряна, но всегда можно отыграться!"
                 : "Не повезло в этот раз, попробуйте снова!";
 
+        HallReporter.report(1, 0);
+
         updateScreen(
                 reels,
                 "ПРОИГРЫШ!",

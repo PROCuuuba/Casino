@@ -53,6 +53,7 @@ public class ChanceHandler extends Handler {
         }
 
         player.addNumber(1);
+        HallReporter.report(1, 1);
 
         updateScreen(
                 "[ BAR ] [ BAR ] [ ? ]",

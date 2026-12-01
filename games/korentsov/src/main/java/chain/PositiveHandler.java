@@ -54,6 +54,7 @@ public class PositiveHandler extends Handler {
         }
 
         player.addNumber(WIN_REWARD);
+        HallReporter.report(1, WIN_REWARD);
 
         updateScreen(
                 "[ 7 ]  [ 7 ]  [ 7 ]",

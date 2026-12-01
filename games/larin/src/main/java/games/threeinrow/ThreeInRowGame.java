@@ -134,6 +134,15 @@ public final class ThreeInRowGame {
         int payout = winning.size();
         wallet.addTickets(Tiket.LARIN, payout);
         statusLabel.setText("Выигрышных рядов: " + payout + ". Начислено: +" + payout + " тикетов.");
+        reportRound(SPIN_COST, payout);
+    }
+
+    // сообщаем залу исход раунда
+    private void reportRound(int bet, int prize) {
+        org.example.casino.RoundReporter.report(new org.example.casino.RoundResult(
+                org.example.casino.RoundReporter.nextRoundId(), Tiket.LARIN.id, bet, prize,
+                prize > bet ? org.example.casino.RoundResult.Outcome.WIN
+                        : org.example.casino.RoundResult.Outcome.LOSS));
     }
     private List<int[][]> winningLines() {
         List<int[][]> found = new ArrayList<>();

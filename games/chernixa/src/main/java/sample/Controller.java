@@ -43,6 +43,7 @@ public class Controller {
     ActionChain action = null;
     Image kartinkaMoneta;
     Image kartinkaMeshki;
+    boolean freeRoundPending;
     @FXML
     void initialize() {
         kartinkaMoneta = new Image(getClass().getResourceAsStream("images/monetka.jpg"));
@@ -66,12 +67,18 @@ public class Controller {
             status.setText("Сначала нажми Start!");
             return;
         }
+        boolean free = freeRoundPending;
+        freeRoundPending = false;
         boolean prodolzhat = action.process();
         int vyigral = action.getVyigryshSumma();
         if (vyigral > 0) {
             player1.addNumber(vyigral);
             PositiveHandler.vyigryshSumma = 0;
         }
+        if (ChanceHandler.isBesplatno) {
+            freeRoundPending = true; // этот раунд проигран, следующий бесплатный
+        }
+        reportRound(free ? 0 : 1, Math.max(vyigral, 0));
         if (prodolzhat) {
             if (ChanceHandler.isBesplatno) {
                 ChanceHandler.isBesplatno = false;
@@ -124,6 +131,13 @@ public class Controller {
             obnovitLabel();
             return true;
         }
+    }
+    // сообщаем залу исход раунда: ставка 1 тикет, бесплатный раунд после шанса — 0
+    private void reportRound(int bet, int prize) {
+        org.example.casino.RoundReporter.report(new org.example.casino.RoundResult(
+                org.example.casino.RoundReporter.nextRoundId(), org.example.casino.Tiket.CHERNYH.id, bet, prize,
+                prize > bet ? org.example.casino.RoundResult.Outcome.WIN
+                        : org.example.casino.RoundResult.Outcome.LOSS));
     }
     private void obnovitLabel() {
         labelMonet.setText("Монеток в зале: " + player1.getMonety());

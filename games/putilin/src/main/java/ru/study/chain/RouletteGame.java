@@ -32,7 +32,16 @@ public final class RouletteGame {
         BetColor color = SECTORS[sector];
         long payout = chain.process(selected, color, bet);
         player.addCoins(payout);
+        reportRound(bet, Math.toIntExact(payout));
         return new SpinResult(sector, color, payout);
+    }
+
+    // сообщаем залу исход раунда; выплата включает ставку
+    private void reportRound(int bet, int prize) {
+        org.example.casino.RoundReporter.report(new org.example.casino.RoundResult(
+                org.example.casino.RoundReporter.nextRoundId(), org.example.casino.Tiket.PUTILIN.id, bet, prize,
+                prize > bet ? org.example.casino.RoundResult.Outcome.WIN
+                        : org.example.casino.RoundResult.Outcome.LOSS));
     }
 
     public record SpinResult(int sector, BetColor color, long payout) { }

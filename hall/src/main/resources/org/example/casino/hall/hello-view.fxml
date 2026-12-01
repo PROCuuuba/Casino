@@ -2,6 +2,7 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.SplitPane?>
@@ -35,6 +36,8 @@
                     <Label text="АВТОМАТЫ" styleClass="section-title"/>
                     <ListView fx:id="machines" VBox.vgrow="ALWAYS"/>
                     <Button fx:id="playButton" text="Открыть автомат" onAction="#openSelected" maxWidth="1.7976931348623157E308" styleClass="main-button"/>
+                    <Label text="СТРАТЕГИЯ БОНУСОВ" styleClass="section-title"/>
+                    <ComboBox fx:id="strategyBox" maxWidth="1.7976931348623157E308"/>
                     <Button text="+ 5 монет" onAction="#addCoins" maxWidth="1.7976931348623157E308" styleClass="coin-button"/>
                 </VBox>
                 <VBox spacing="10" styleClass="games-pane">

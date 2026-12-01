@@ -39,6 +39,14 @@ public final class BalanceManager {
     public synchronized int getTickets(Tiket tiket) {
         return tikety.getOrDefault(tiket, 0);
     }
+    // достаток игрока: монеты плюс тикеты всех автоматов (для бонусных стратегий зала)
+    public synchronized int playerWealth() {
+        int total = coins;
+        for (int amount : tikety.values()) {
+            total += amount;
+        }
+        return total;
+    }
     public synchronized void addTickets(Tiket tiket, int amount) {
         if (amount <= 0) {
             throw new IllegalArgumentException("Количество тикетов должно быть положительным");

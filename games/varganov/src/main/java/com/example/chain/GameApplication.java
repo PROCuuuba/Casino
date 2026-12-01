@@ -127,6 +127,7 @@ public class GameApplication extends Application {
     }
     private void chooseChest(int index) {
         if (!gameStarted) return;
+        boolean free = freeNextGame;
         if (!freeNextGame && !player.payForGame()) {
             finishGame("Монеты закончились. Добавьте монету для новой игры.");
             return;
@@ -135,7 +136,17 @@ public class GameApplication extends Application {
         chestShapes[index].open();
         GameDecision decision = actionChain.play(player);
         updatePlayerInfo();
+        reportRound(free ? 0 : 1, decision);
         showDecision(decision);
+    }
+
+    // сообщаем залу исход раунда; выигрышный сундук приносит 3 тикета (см. WinHandler)
+    private void reportRound(int bet, GameDecision decision) {
+        int prize = decision.getType() == ResultType.WIN ? 3 : 0;
+        org.example.casino.RoundReporter.report(new org.example.casino.RoundResult(
+                org.example.casino.RoundReporter.nextRoundId(), Tiket.VARGANOV.id, bet, prize,
+                prize > bet ? org.example.casino.RoundResult.Outcome.WIN
+                        : org.example.casino.RoundResult.Outcome.LOSS));
     }
     private void showDecision(GameDecision decision) {
         boolean continueGame = showDecisionDialog(decision);
