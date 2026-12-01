@@ -8,6 +8,9 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.scene.transform.Scale;
 import javafx.stage.Stage;
+import org.example.casino.BalanceManager;
+import org.example.gamble.strategy.FirstWinStrategy;
+import org.example.gamble.strategy.GameCoordinator;
 
 import javax.imageio.ImageIO;
 import java.awt.EventQueue;
@@ -20,6 +23,9 @@ public class GambleApplication extends Application {
     private static final double DESIGN_WIDTH = 780;
     private static final double DESIGN_HEIGHT = 590;
 
+    private final GameCoordinator coordinator = new GameCoordinator(
+            new FirstWinStrategy(), BalanceManager.getInstance()::addCoins);
+
     @Override
     public void start(Stage stage) throws IOException {
         prepare(stage);
@@ -29,6 +35,7 @@ public class GambleApplication extends Application {
 
     void prepare(Stage stage) throws IOException {
         FXMLLoader fxmlLoader = new FXMLLoader(GambleApplication.class.getResource("gamble-view.fxml"));
+        fxmlLoader.setControllerFactory(type -> new Controller(coordinator));
         VBox machine = fxmlLoader.load();
         machine.setManaged(false);
         Scale scale = new Scale();
