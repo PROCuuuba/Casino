@@ -1,72 +1,83 @@
 package org.example.casino.hall;
-
 import javafx.application.Platform;
+import javafx.animation.PauseTransition;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonBar;
-import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
+import javafx.util.Duration;
+import org.example.casino.BalanceManager;
 import org.example.casino.GameMachine;
+import org.example.casino.Tiket;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
-
 import static org.junit.jupiter.api.Assertions.*;
-
 @EnabledIfSystemProperty(named = "casino.gui.tests", matches = "true")
 class HallWindowTest {
     record Play(String id, String pay, String funded, String start, String started) {}
-
     static Stream<Play> bagGames() {
         return Stream.of(
-                new Play("barkalov.gamble", "Внести монету", "Монета внесена. Нажмите «Начать игру».", "Начать игру", "Выберите один из трёх мешочков."),
-                new Play("chernixa.ludka", "Кинуть монетку", "Монеток у игрока: 1", "Старт игры", "Игра идет..."),
-                new Play("korentsov.pixel", "Кинуть монетку (+1)", "Монеток: 2", "Начать игру", "Сыграно раундов: 1"),
-                new Play("larin.threebags", "🪙 Вставить монету", "Баланс: 1 монет | Ходов: 0", "▶ Начать игру", "Выберите одну из трех коробок!"),
-                new Play("mogilevtsev.reels", "Заправить монетку", "Игрок: на счете 11 монет, ставок сделано 0", "Начать игру", "Игрок: на счете 10 монет, ставок сделано 1"),
-                new Play("putilin.pouches", "Внести монету", "Монета добавлена.", "Старт", "Выберите один из мешочков."),
-                new Play("varganov.bags", "Добавить 1 монету", "Монеты: 1 | Сыграно попыток: 0", "Начать игру", "Выберите любой мешочек.")
+                new Play("barkalov.gamble", "Монета → тикет", "Тикет получен. Нажмите «Начать игру».", "Начать игру", "Выберите один из трёх мешочков."),
+                new Play("chernixa.ludka", "Монета → тикет", "Тикетов: 1", "Старт игры", "Игра идет..."),
+                new Play("korentsov.pixel", "Монета → тикет", "Тикетов: 1", "Начать игру", "Сыграно раундов: 1"),
+                new Play("varganov.bags", "Монета → тикет", "Тикеты: 1 | Сыграно попыток: 0", "Начать игру", "Выберите любой сундук.")
         );
     }
-
     @BeforeAll
     static void startFx() {
         Platform.startup(() -> Platform.setImplicitExit(false));
     }
-
     @AfterAll
     static void stopFx() {
         Platform.exit();
     }
-
+    @BeforeEach
+    void resetBalance() throws Exception {
+        var reset = new FutureTask<Void>(() -> {
+            BalanceManager balance = BalanceManager.getInstance();
+            if (balance.getCoins() > 0) balance.spendCoins(balance.getCoins());
+            for (Tiket tiket : Tiket.values()) {
+                if (balance.getTickets(tiket) > 0) balance.spendTickets(tiket, balance.getTickets(tiket));
+            }
+            return null;
+        });
+        Platform.runLater(reset);
+        reset.get(5, TimeUnit.SECONDS);
+    }
     @ParameterizedTest(name = "{0}")
     @MethodSource("bagGames")
     void startsTheSelectedGameAndReturnsViaItsButton(Play scenario) throws Exception {
         withHall(hall -> {
             play(hall, scenario.id(), game -> {
                 Parent root = game.getScene().getRoot();
+                BalanceManager.getInstance().addCoins(1); // монетка из зала, ее меняем на тикет
                 button(root, scenario.pay()).fire();
                 assertTrue(labels(root).contains(scenario.funded()), labels(root).toString());
+                button(root, "Тикет в монетку").fire();
+                assertEquals(1, BalanceManager.getInstance().getCoins());
+                button(root, scenario.pay()).fire();
                 button(root, scenario.start()).fire();
                 assertTrue(labels(root).contains(scenario.started()), labels(root).toString());
                 button(root, "В каталог").fire();
             });
         });
     }
-
     @Test
     void aFailedLaunchDoesNotPreventPlayingOtherGamesInTheSameHall() throws Exception {
         withHall(hall -> {
@@ -80,38 +91,140 @@ class HallWindowTest {
             play(hall, "barkalov.gamble", game -> button(game.getScene().getRoot(), "В каталог").fire());
         });
     }
-
     @Test
     void finishesAPaidRoundBeforeOpeningAnotherMachine() throws Exception {
         withHall(hall -> {
+            BalanceManager balance = BalanceManager.getInstance();
+            balance.addCoins(125);
+            balance.exchangeToTickets(Tiket.PUTILIN, 100); // в зале останется 25 монет
+            CompletableFuture<Void> completed = new CompletableFuture<>();
+            int[] settled = new int[1];
+            select(hall, "putilin.pouches");
+            Parent card = (Parent) hall.getScene().lookup(".putilin-pouches");
+            assertTrue(labels(card).contains("Рулетка — Путилин"));
+            assertTrue(labels(card).contains("Ставки на цвет: красный и чёрный ×2, зелёный ×5"));
             play(hall, "putilin.pouches", game -> {
                 Parent root = game.getScene().getRoot();
-                button(root, "Внести монету").fire();
-                button(root, "Старт").fire();
-                var answer = new FutureTask<Void>(() -> {
-                    var dialogs = Window.getWindows().stream().filter(window -> window != hall && window != game).toList();
+                ((TextField) root.lookup("#betAmount")).setText("25");
+                root.lookupAll(".toggle-button").stream().map(ToggleButton.class::cast)
+                        .filter(toggle -> toggle.getText().equals("Зелёный ×5")).findFirst().orElseThrow().fire();
+                button(root, "Крутить").fire();
+                settled[0] = balance.getTickets(Tiket.PUTILIN);
+                assertTrue(settled[0] == 75 || settled[0] == 200);
+                PauseTransition wait = new PauseTransition(Duration.seconds(3.5));
+                wait.setOnFinished(event -> {
                     try {
-                        assertEquals(1, dialogs.size());
-                        DialogPane dialog = (DialogPane) dialogs.getFirst().getScene().getRoot();
-                        var finish = dialog.getButtonTypes().stream()
-                                .filter(type -> type.getButtonData() == ButtonBar.ButtonData.NO).findFirst().orElseThrow();
-                        ((Button) dialog.lookupButton(finish)).fire();
+                        assertTrue(((Label) root.lookup("#rouletteStatus")).getText().startsWith("Выпал "));
+                        assertEquals("Тикеты: " + settled[0], ((Label) root.lookup("#rouletteBalance")).getText());
+                        assertEquals(settled[0], balance.getTickets(Tiket.PUTILIN));
+                        completed.complete(null);
+                    } catch (Throwable failure) {
+                        completed.completeExceptionally(failure);
                     } finally {
-                        dialogs.forEach(Window::hide);
+                        button(root, "В каталог").fire();
                     }
-                    return null;
                 });
-                Platform.runLater(answer);
-                button(root, "1").fire();
-                assertTrue(answer.isDone());
-                answer.get(2, TimeUnit.SECONDS);
-                assertTrue(labels(root).contains("Игра завершена."));
+                wait.play();
+            });
+            completed.get(2, TimeUnit.SECONDS);
+            assertEquals("🪙 25", ((Label) hall.getScene().lookup("#balance")).getText());
+            play(hall, "barkalov.gamble", game -> {
+                Parent root = game.getScene().getRoot();
+                button(root, "Монета → тикет").fire();
+                assertEquals(24, balance.getCoins());
+                assertEquals(1, balance.getTickets(Tiket.BARKALOV));
+                button(root, "Начать игру").fire();
+                assertEquals(0, balance.getTickets(Tiket.BARKALOV));
                 button(root, "В каталог").fire();
             });
-            play(hall, "larin.threebags", game -> button(game.getScene().getRoot(), "В каталог").fire());
+            assertEquals(24, balance.getCoins());
         });
     }
-
+    @Test
+    void playsThreeInRowAndLottoWithSharedBalance() throws Exception {
+        withHall(hall -> {
+            BalanceManager balance = BalanceManager.getInstance();
+            balance.addCoins(10);
+            play(hall, "larin.threerows", game -> {
+                Parent root = game.getScene().getRoot();
+                assertTrue(labels(root).contains("Тикетов: 0"));
+                var topUp = button(root, "Монета → тикет");
+                assertTrue(topUp.isVisible());
+                topUp.fire();
+                assertEquals(9, balance.getCoins());
+                assertEquals(1, balance.getTickets(Tiket.LARIN));
+                assertTrue(labels(root).contains("Тикетов: 1"), labels(root).toString());
+                button(root, "Тикет в монетку").fire();
+                assertEquals(10, balance.getCoins());
+                assertEquals(0, balance.getTickets(Tiket.LARIN));
+                topUp.fire();
+                assertTrue(labels(root).contains("Вращений: 0"));
+                button(root, "Вращение (1 тикет)").fire();
+                assertTrue(labels(root).contains("Вращений: 1"), labels(root).toString());
+                button(root, "В каталог").fire();
+            });
+            play(hall, "barkalov.lotto536", game -> {
+                Parent root = game.getScene().getRoot();
+                Button topUp = button(root, "Монета → тикет");
+                assertTrue(topUp.isVisible());
+                assertTrue(topUp.isManaged());
+                topUp.fire();
+                topUp.fire();
+                assertEquals(7, balance.getCoins());
+                assertEquals(2, balance.getTickets(Tiket.MOGILEVTSEV));
+                button(root, "Тикет в монетку").fire();
+                assertEquals(8, balance.getCoins());
+                topUp.fire();
+                assertEquals("2", ((Label) root.lookup("#balanceValue")).getText());
+                ((Button) root.lookup("#randomButton")).fire();
+                ((Button) root.lookup("#drawButton")).fire();
+                assertEquals(0, balance.getTickets(Tiket.MOGILEVTSEV));
+                button(root, "В каталог").fire();
+            });
+            assertEquals(7, balance.getCoins());
+        });
+    }
+    @Test
+    void playsOrbitaAndCarriesItsBalanceIntoAnotherGame() throws Exception {
+        withHall(hall -> {
+            BalanceManager balance = BalanceManager.getInstance();
+            balance.addCoins(1);
+            play(hall, "barkalov.orbita", game -> {
+                Parent root = game.getScene().getRoot();
+                Button spin = (Button) root.lookup("#orbitaSpin");
+                Label displayedBalance = (Label) root.lookup("#orbitaBalance");
+                assertEquals("0", displayedBalance.getText());
+                assertTrue(spin.isDisabled());
+                button(root, "Монета → тикет").fire();
+                assertEquals(1, balance.getTickets(Tiket.ORBITA));
+                assertEquals(0, balance.getCoins());
+                button(root, "Тикет в монетку").fire();
+                assertEquals(1, balance.getCoins());
+                assertTrue(spin.isDisabled());
+                button(root, "Монета → тикет").fire();
+                assertFalse(spin.isDisabled());
+                spin.fire();
+                long distinctSymbols = Stream.of("#orbitaReel1", "#orbitaReel2", "#orbitaReel3")
+                        .map(id -> ((Label) root.lookup(id)).getText())
+                        .distinct()
+                        .count();
+                int payout = switch ((int) distinctSymbols) {
+                    case 1 -> 6;
+                    case 2 -> 1;
+                    default -> 0;
+                };
+                assertEquals(payout, balance.getTickets(Tiket.ORBITA));
+                assertEquals(Integer.toString(payout), displayedBalance.getText());
+                button(root, "В каталог").fire();
+            });
+            play(hall, "larin.threerows", game -> {
+                Parent root = game.getScene().getRoot();
+                assertEquals("🪙 " + balance.getCoins(), ((Label) hall.getScene().lookup("#balance")).getText());
+                assertTrue(labels(root).contains("Тикетов: " + balance.getTickets(Tiket.LARIN)));
+                button(root, "В каталог").fire();
+            });
+        });
+    }
     private static GameMachine select(Stage hall, String id) {
         @SuppressWarnings("unchecked")
         var list = (ListView<GameMachine>) hall.getScene().lookup("#machines");
@@ -119,7 +232,6 @@ class HallWindowTest {
         list.getSelectionModel().select(machine);
         return machine;
     }
-
     private static void play(Stage hall, String id, WindowCheck action) throws Exception {
         GameMachine machine = select(hall, id);
         var interaction = new FutureTask<Void>(() -> {
@@ -129,10 +241,10 @@ class HallWindowTest {
                 assertEquals(machine.title(), game.getTitle());
                 assertEquals(Modality.APPLICATION_MODAL, game.getModality());
                 action.run(game);
-                assertFalse(game.isShowing(), "Игровое окно не закрылось");
                 return null;
-            } finally {
+            } catch (Exception | AssertionError failure) {
                 List.copyOf(Window.getWindows()).stream().filter(window -> window != hall).forEach(Window::hide);
+                throw failure;
             }
         });
         Platform.runLater(interaction);
@@ -142,25 +254,20 @@ class HallWindowTest {
         assertEquals(List.of(hall), List.copyOf(Window.getWindows()));
         assertTrue(status(hall).contains("вернулись в каталог"));
     }
-
     private static Button button(Parent root, String text) {
         return root.lookupAll(".button").stream().filter(Button.class::isInstance).map(Button.class::cast)
                 .filter(button -> text.equals(button.getText()) && !button.isDisabled()).findFirst().orElseThrow();
     }
-
     private static List<String> labels(Parent root) {
         return root.lookupAll(".label").stream().map(Label.class::cast).map(Label::getText).toList();
     }
-
     private static String status(Stage hall) {
         return ((Label) hall.getScene().lookup("#status")).getText();
     }
-
     @FunctionalInterface
     interface WindowCheck {
         void run(Stage stage) throws Exception;
     }
-
     private static void withHall(WindowCheck check) throws Exception {
         var task = new FutureTask<Void>(() -> {
             Stage hall = new Stage();

@@ -1,5 +1,4 @@
 package org.example.gamble;
-
 import javafx.animation.FadeTransition;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
@@ -18,11 +17,10 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Window;
+import org.example.casino.Tiket;
 import javafx.util.Duration;
-
 import java.net.URL;
 import java.util.ResourceBundle;
-
 public class Controller implements Initializable {
     @FXML
     private StackPane coin;
@@ -37,6 +35,8 @@ public class Controller implements Initializable {
     @FXML
     private Button payButton;
     @FXML
+    private Button nazadButton;
+    @FXML
     private Button startButton;
     @FXML
     private ToggleButton soundButton;
@@ -48,11 +48,9 @@ public class Controller implements Initializable {
     private Label roundCount;
     @FXML
     private Label status;
-
     private final Player player1 = new Player("Игрок", 0);
     private ActionChain action = null;
     private TranslateTransition coinBounce;
-
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         firstBag.setOnAction(this::onBag);
@@ -63,42 +61,50 @@ public class Controller implements Initializable {
         coinBounce.setToY(-16);
         coinBounce.setCycleCount(2);
         coinBounce.setAutoReverse(true);
+        payButton.setStyle(Tiket.BARKALOV.knopka());
+        nazadButton.setStyle(Tiket.BARKALOV.knopka());
+        balance.setStyle(Tiket.BARKALOV.metka());
         playerName.setText(player1.getName());
         updateView("Внесите монету, чтобы начать игру.");
     }
-
     @FXML
     private void onSoundToggle() {
         boolean enabled = soundButton.isSelected();
         GameSound.setEnabled(enabled);
         soundButton.setText(enabled ? "Звук: вкл." : "Звук: выкл.");
     }
-
     @FXML
     public void onPay(ActionEvent event) {
-        player1.addNumber(1);
-        updateView("Монета внесена. Нажмите «Начать игру».");
+        if (!player1.obmenyat(1)) {
+            updateView("В зале нет монет для обмена.");
+            return;
+        }
+        updateView("Тикет получен. Нажмите «Начать игру».");
         coinBounce.playFromStart();
         GameSound.COIN.play();
     }
-
+    @FXML
+    public void onNazad(ActionEvent event) {
+        if (!player1.obmenyatNazad(1)) {
+            updateView("Тикетов нет.");
+            return;
+        }
+        updateView("Тикет обменян на монету.");
+        GameSound.COIN.play();
+    }
     @FXML
     public void onStart(ActionEvent event) {
         if (action != null || !init())
             return;
-
         action = new ActionChain(player1, startButton.getScene().getWindow());
         showRound("Выберите один из трёх мешочков.");
     }
-
     private void onBag(ActionEvent event) {
         if (action == null || bags.isDisabled())
             return;
-
         bags.setDisable(true);
         status.setText("Открываем мешочек…");
         GameSound.DRAW.play();
-
         Button chosen = (Button) event.getSource();
         Node graphic = chosen.getGraphic();
         Timeline reveal = new Timeline(
@@ -115,7 +121,6 @@ public class Controller implements Initializable {
         }));
         reveal.play();
     }
-
     private void finishRound() {
         RoundResult result = action.process();
         if (result.replay()) {
@@ -127,17 +132,14 @@ public class Controller implements Initializable {
             String message = "Игра окончена. Можно начать заново.";
             if (result.outcome() == RoundResult.Outcome.WIN)
                 message = "Монеты выданы: " + player1.takeNumber() + ". Можно начать заново.";
-
             action = null;
             updateView(message);
         }
     }
-
     private void showRound(String message) {
         bags.setDisable(false);
         updateView(message);
         bags.requestFocus();
-
         Duration duration = Duration.millis(220);
         FadeTransition fade = new FadeTransition(duration, bags);
         fade.setFromValue(0);
@@ -147,11 +149,9 @@ public class Controller implements Initializable {
         slide.setToY(0);
         new ParallelTransition(fade, slide).play();
     }
-
     public boolean init() {
         if (player1.pay(1))
             return true;
-
         action = null;
         updateView("На балансе нет монет. Внесите монету.");
         GameAlert alert = new GameAlert(payButton.getScene().getWindow(), "Нужна монета",
@@ -160,7 +160,6 @@ public class Controller implements Initializable {
         payButton.requestFocus();
         return false;
     }
-
     private void updateView(String message) {
         boolean playing = action != null;
         bags.setVisible(playing);
@@ -168,6 +167,7 @@ public class Controller implements Initializable {
         coin.setVisible(!playing);
         coin.setManaged(!playing);
         payButton.setDisable(playing);
+        nazadButton.setDisable(playing);
         startButton.setDisable(playing);
         balance.setText(player1.getNumber().toString());
         roundCount.setText(player1.getCount().toString());

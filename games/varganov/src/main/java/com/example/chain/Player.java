@@ -1,38 +1,33 @@
 package com.example.chain;
-
+import org.example.casino.BalanceManager;
+import org.example.casino.Tiket;
 public class Player {
     private final String name;
-    private int coins;
     private int gamesCount;
-
     public Player(String name, int coins) {
         this.name = name;
-        this.coins = coins;
     }
-
-    // Списывает монету за обычный ход.
     public boolean payForGame() {
-        if (coins < 1) {
-            return false;
-        }
-
-        coins--;
+        if (!BalanceManager.getInstance().spendTickets(Tiket.VARGANOV, 1)) return false;
         gamesCount++;
         return true;
     }
-
+    // сюда приходит выигрыш, он тоже в тикетах
     public void addCoins(int count) {
-        coins += count;
+        BalanceManager.getInstance().addTickets(Tiket.VARGANOV, count);
     }
-
+    public boolean obmenyat(int count) {
+        return BalanceManager.getInstance().exchangeToTickets(Tiket.VARGANOV, count);
+    }
+    public boolean obmenyatNazad(int count) {
+        return BalanceManager.getInstance().exchangeToCoins(Tiket.VARGANOV, count);
+    }
     public String getName() {
         return name;
     }
-
     public int getCoins() {
-        return coins;
+        return BalanceManager.getInstance().getTickets(Tiket.VARGANOV);
     }
-
     public int getGamesCount() {
         return gamesCount;
     }

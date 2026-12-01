@@ -1,44 +1,35 @@
 package model;
-
-// Хранит данные игрока: имя, баланс монеток и число сыгранных раундов
+import org.example.casino.BalanceManager;
+import org.example.casino.Tiket;
 public class Player {
     private String name;
     private Integer count;
-    private Integer number;
-
-    // Создает нового игрока с начальным запасом монеток
     public Player(String name, Integer number) {
         this.name = name;
-        this.number = number;
         this.count = 0;
     }
-
-    // Списывает ставку за игру и увеличивает счетчик сыгранных партий
     public boolean pay(Integer cost) {
-        if (cost <= this.number) {
-            this.number -= cost;
+        if (BalanceManager.getInstance().spendTickets(Tiket.KORENTSOV, cost)) {
             this.count++;
             return true;
         }
         return false;
     }
-
-    // Возвращает общее количество сыгранных раундов
     public Integer getCount() {
         return count;
     }
-
-    // Возвращает текущий баланс монеток
     public Integer getNumber() {
-        return number;
+        return BalanceManager.getInstance().getTickets(Tiket.KORENTSOV);
     }
-
-    // Пополняет баланс игрока при выигрыше или забросе монетки
     public void addNumber(Integer coins) {
-        this.number += coins;
+        BalanceManager.getInstance().addTickets(Tiket.KORENTSOV, coins);
     }
-
-    // Возвращает имя игрока
+    public boolean obmenyat(Integer coins) {
+        return BalanceManager.getInstance().exchangeToTickets(Tiket.KORENTSOV, coins);
+    }
+    public boolean obmenyatNazad(Integer coins) {
+        return BalanceManager.getInstance().exchangeToCoins(Tiket.KORENTSOV, coins);
+    }
     public String getName() {
         return name;
     }

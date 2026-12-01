@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="Encoding">
+    <file url="file://$PROJECT_DIR$/api/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/api/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/games/barkalov/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/games/barkalov/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/games/chernixa/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/games/chernixa/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/games/korentsov/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/games/korentsov/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/games/larin/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/games/larin/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/games/mogilevtsev/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/games/mogilevtsev/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/games/putilin/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/games/putilin/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/games/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/games/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/games/test-slot-machine/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/games/test-slot-machine/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/games/varganov/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/games/varganov/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/hall/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/hall/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/tests/probe/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/tests/probe/src/main/resources" charset="UTF-8" />
+  </component>
+</project>

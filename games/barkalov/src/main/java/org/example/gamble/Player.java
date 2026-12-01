@@ -1,44 +1,39 @@
 package org.example.gamble;
-
+import org.example.casino.BalanceManager;
+import org.example.casino.Tiket;
 public class Player {
     private final String name;
     private Integer count;
-    private Integer number;
-
     public Player(String name, Integer number) {
         this.name = name;
-        this.number = number;
         count = 0;
     }
-
     public boolean pay(Integer number) {
-        if (number <= this.number) {
-            this.number -= number;
+        if (BalanceManager.getInstance().spendTickets(Tiket.BARKALOV, number)) {
             count++;
             return true;
         } else
             return false;
     }
-
     public String getName() {
         return name;
     }
-
     public Integer getCount() {
         return count;
     }
-
     public Integer getNumber() {
-        return number;
+        return BalanceManager.getInstance().getTickets(Tiket.BARKALOV);
     }
-
     public void addNumber(Integer number) {
-        this.number += number;
+        BalanceManager.getInstance().addTickets(Tiket.BARKALOV, number);
     }
-
     public Integer takeNumber() {
-        Integer result = number;
-        number = 0;
-        return result;
+        return BalanceManager.getInstance().getTickets(Tiket.BARKALOV);
+    }
+    public boolean obmenyat(Integer number) {
+        return BalanceManager.getInstance().exchangeToTickets(Tiket.BARKALOV, number);
+    }
+    public boolean obmenyatNazad(Integer number) {
+        return BalanceManager.getInstance().exchangeToCoins(Tiket.BARKALOV, number);
     }
 }
