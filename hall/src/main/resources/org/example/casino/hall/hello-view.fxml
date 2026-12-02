@@ -15,11 +15,12 @@
     <top>
         <VBox styleClass="header" spacing="4">
             <padding><Insets top="20" right="26" bottom="18" left="26"/></padding>
-            <HBox alignment="CENTER_LEFT">
+            <HBox alignment="CENTER_LEFT" spacing="10">
                 <VBox HBox.hgrow="ALWAYS" spacing="3">
                     <Label text="CASINO HALL" styleClass="hall-title"/>
                     <Label text="Выберите автомат и испытайте удачу" styleClass="hall-subtitle"/>
                 </VBox>
+                <Button fx:id="historyButton" text="История раундов" onAction="#openHistory" styleClass="music-button"/>
                 <Button fx:id="musicButton" text="♫ Музыка" onAction="#toggleMusic" styleClass="music-button"/>
                 <VBox styleClass="balance-box" alignment="CENTER" spacing="1">
                     <Label text="ОБЩИЙ БАЛАНС" styleClass="balance-caption"/>

@@ -98,4 +98,49 @@ class BonusCoordinatorTest {
             coordinator.close();
         }
     }
+
+    @Test
+    void roundObserversReceiveLossesAndWinsWithoutDuplicateReports() {
+        BonusCoordinator coordinator = new BonusCoordinator(new HallStrategies.NoBonusStrategy());
+        try {
+            List<RoundResult> rounds = new ArrayList<>();
+            java.util.function.BiConsumer<RoundResult, Integer> listener = (round, bonus) -> {
+                rounds.add(round);
+                assertEquals(0, bonus);
+            };
+            coordinator.addRoundListener(listener);
+            RoundResult loss = loss(RoundReporter.nextRoundId(), "a");
+            RoundReporter.report(loss);
+            RoundReporter.report(loss);
+            RoundReporter.report(new RoundResult(RoundReporter.nextRoundId(), "b", 1, 2, RoundResult.Outcome.WIN));
+            assertEquals(2, rounds.size());
+            assertEquals(2, coordinator.getHistory().size());
+            coordinator.removeRoundListener(listener);
+            RoundReporter.report(loss(RoundReporter.nextRoundId(), "c"));
+            assertEquals(2, rounds.size());
+        } finally {
+            coordinator.close();
+        }
+    }
+
+    @Test
+    void roundObserverReceivesTheCreditedBonusAndStopsAfterClose() {
+        BonusCoordinator coordinator = new BonusCoordinator(new HallStrategies.FirstSuccessStrategy());
+        try {
+            int before = BalanceManager.getInstance().getCoins();
+            List<Integer> bonuses = new ArrayList<>();
+            coordinator.addRoundListener((round, bonus) -> {
+                bonuses.add(bonus);
+                assertEquals(before + bonus, BalanceManager.getInstance().getCoins());
+            });
+            RoundReporter.report(new RoundResult(RoundReporter.nextRoundId(), "a", 1, 2, RoundResult.Outcome.WIN));
+            assertEquals(List.of(3), bonuses);
+            coordinator.close();
+            RoundReporter.report(loss(RoundReporter.nextRoundId(), "b"));
+            assertEquals(List.of(3), bonuses);
+        } finally {
+            coordinator.close();
+        }
+    }
+
 }

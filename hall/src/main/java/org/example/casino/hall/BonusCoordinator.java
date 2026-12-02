@@ -20,6 +20,7 @@ public final class BonusCoordinator {
     private final InMemoryGameHistory history = new InMemoryGameHistory();
     private final Set<Long> processedRoundIds = new HashSet<>();
     private final List<BiConsumer<RoundResult, Integer>> bonusListeners = new CopyOnWriteArrayList<>();
+    private final List<BiConsumer<RoundResult, Integer>> roundListeners = new CopyOnWriteArrayList<>();
     private final BalanceManager balanceManager = BalanceManager.getInstance();
     private final Consumer<RoundResult> roundListener = this::onRound;
     private HallStrategy strategy;
@@ -33,6 +34,8 @@ public final class BonusCoordinator {
 
     public void close() {
         RoundReporter.removeListener(roundListener);
+        roundListeners.clear();
+        bonusListeners.clear();
     }
 
     public synchronized void setStrategy(HallStrategy newStrategy) {
@@ -59,6 +62,14 @@ public final class BonusCoordinator {
         bonusListeners.add(Objects.requireNonNull(listener, "listener"));
     }
 
+    public void addRoundListener(BiConsumer<RoundResult, Integer> listener) {
+        roundListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    public void removeRoundListener(BiConsumer<RoundResult, Integer> listener) {
+        roundListeners.remove(listener);
+    }
+
     private void onRound(RoundResult round) {
         int bonus;
         synchronized (this) {
@@ -75,6 +86,11 @@ public final class BonusCoordinator {
         }
         if (bonus > 0) {
             balanceManager.addCoins(bonus);
+        }
+        for (BiConsumer<RoundResult, Integer> listener : roundListeners) {
+            listener.accept(round, bonus);
+        }
+        if (bonus > 0) {
             for (BiConsumer<RoundResult, Integer> listener : bonusListeners) {
                 listener.accept(round, bonus);
             }

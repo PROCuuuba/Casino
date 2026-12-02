@@ -12,13 +12,23 @@ import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 import org.example.casino.BalanceManager;
 import org.example.casino.GameMachine;
+import org.example.casino.RoundResult;
 import org.example.casino.hall.strategies.HallStrategies;
+
+import java.util.function.BiConsumer;
+import java.util.function.IntConsumer;
+import java.util.stream.Collectors;
 
 public class HelloController {
     private final GameCatalog catalog;
     private final BalanceManager balanceManager = BalanceManager.getInstance();
     private final BackgroundMusic music = new BackgroundMusic();
     private final BonusCoordinator bonusCoordinator = new BonusCoordinator(HallStrategies.all().getFirst());
+    private final RoundHistory history;
+    private final RoundHistoryWindow historyWindow;
+    private final BiConsumer<RoundResult, Integer> historyListener = this::recordRound;
+    private final IntConsumer balanceListener = this::refreshBalance;
+    private boolean closed;
 
     @FXML private ListView<GameMachine> machines;
     @FXML private FlowPane cards;
@@ -34,6 +44,9 @@ public class HelloController {
 
     HelloController(GameCatalog catalog) {
         this.catalog = catalog;
+        history = new RoundHistory(catalog.machines().stream()
+                .collect(Collectors.toMap(GameMachine::id, GameMachine::title)));
+        historyWindow = new RoundHistoryWindow(history);
     }
 
     @FXML
@@ -75,8 +88,37 @@ public class HelloController {
         bonusCoordinator.addBonusListener((round, bonus) -> Platform.runLater(() -> status.setText(
                 "Бонус по стратегии «" + bonusCoordinator.getStrategy().getName() + "»: +" + bonus
                         + " монет за раунд на автомате «" + round.machineId() + "».")));
-        balanceManager.addListener(coins -> Platform.runLater(() -> balance.setText("🪙 " + coins)));
+        bonusCoordinator.addRoundListener(historyListener);
+        balanceManager.addListener(balanceListener);
         music.start();
+    }
+
+    @FXML
+    private void openHistory() {
+        historyWindow.show(machines.getScene().getWindow());
+    }
+
+    private void recordRound(RoundResult round, int bonus) {
+        history.add(round, bonus);
+        if (Platform.isFxApplicationThread()) historyWindow.refresh();
+        else Platform.runLater(() -> {
+            if (!closed) historyWindow.refresh();
+        });
+    }
+
+    private void refreshBalance(int coins) {
+        Platform.runLater(() -> {
+            if (!closed) balance.setText("🪙 " + coins);
+        });
+    }
+
+    void close() {
+        closed = true;
+        historyWindow.close();
+        bonusCoordinator.removeRoundListener(historyListener);
+        bonusCoordinator.close();
+        balanceManager.removeListener(balanceListener);
+        music.close();
     }
 
     @FXML

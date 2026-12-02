@@ -42,4 +42,12 @@ final class BackgroundMusic {
         }
         return playing;
     }
+
+    void close() {
+        if (player != null) {
+            player.dispose();
+            player = null;
+        }
+        playing = false;
+    }
 }
