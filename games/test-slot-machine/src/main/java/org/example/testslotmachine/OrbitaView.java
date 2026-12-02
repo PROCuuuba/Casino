@@ -98,7 +98,6 @@ final class OrbitaView {
         });
     }
 
-    // сообщаем залу исход раунда
     private void reportRound(int bet, int prize) {
         org.example.casino.RoundReporter.report(new org.example.casino.RoundResult(
                 org.example.casino.RoundReporter.nextRoundId(), Tiket.ORBITA.id, bet, prize,

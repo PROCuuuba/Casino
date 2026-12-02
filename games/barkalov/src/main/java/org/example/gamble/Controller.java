@@ -52,7 +52,7 @@ public class Controller implements Initializable {
     private ActionChain action = null;
     private TranslateTransition coinBounce;
     private boolean freeRoundPending;
-    private static final int WIN_PRIZE = 3; // совпадает с PositiveHandler.WINNING
+    private static final int WIN_PRIZE = 3;
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         firstBag.setOnAction(this::onBag);
@@ -139,7 +139,6 @@ public class Controller implements Initializable {
             updateView(message);
         }
     }
-    // сообщаем залу исход раунда: платный раунд стоит 1 тикет, раунд после FREE_ROUND бесплатен
     private void reportRound(RoundResult result) {
         boolean free = freeRoundPending;
         freeRoundPending = false;

@@ -15,14 +15,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
-/**
- * Координатор бонусов игрового зала (выпуск 3).
- * Принимает завершённые раунды от автоматов через {@link RoundReporter},
- * ведёт общую историю раундов, вычисляет бонус активной стратегией и
- * единолично начисляет его через {@link BalanceManager}. Каждый идентификатор
- * раунда обрабатывается ровно один раз — повторное сообщение о результате
- * бонуса не создаёт.
- */
 public final class BonusCoordinator {
 
     private final InMemoryGameHistory history = new InMemoryGameHistory();
@@ -39,12 +31,10 @@ public final class BonusCoordinator {
         RoundReporter.addListener(roundListener);
     }
 
-    /** Отписывается от раундов (окно зала закрыто, тест завершён). */
     public void close() {
         RoundReporter.removeListener(roundListener);
     }
 
-    /** Активная стратегия поощрения; применяется со следующего раунда, прошлые бонусы не пересчитываются. */
     public synchronized void setStrategy(HallStrategy newStrategy) {
         strategy = Objects.requireNonNull(newStrategy, "newStrategy");
     }
@@ -53,7 +43,6 @@ public final class BonusCoordinator {
         return strategy;
     }
 
-    /** Общая история завершённых раундов зала. */
     public GameHistory getHistory() {
         return history;
     }
@@ -66,7 +55,6 @@ public final class BonusCoordinator {
         return lastBonus;
     }
 
-    /** Подписка на начисленные бонусы: (раунд, размер бонуса). */
     public void addBonusListener(BiConsumer<RoundResult, Integer> listener) {
         bonusListeners.add(Objects.requireNonNull(listener, "listener"));
     }
@@ -75,7 +63,7 @@ public final class BonusCoordinator {
         int bonus;
         synchronized (this) {
             if (!processedRoundIds.add(round.roundId())) {
-                return; // повторное сообщение о том же раунде — бонус не начисляем
+                return;
             }
             history.add(round);
             bonus = strategy.calculateBonus(round, history);

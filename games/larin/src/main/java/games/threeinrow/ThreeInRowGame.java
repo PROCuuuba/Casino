@@ -137,7 +137,6 @@ public final class ThreeInRowGame {
         reportRound(SPIN_COST, payout);
     }
 
-    // сообщаем залу исход раунда
     private void reportRound(int bet, int prize) {
         org.example.casino.RoundReporter.report(new org.example.casino.RoundResult(
                 org.example.casino.RoundReporter.nextRoundId(), Tiket.LARIN.id, bet, prize,

@@ -159,7 +159,6 @@ public final class LottoController {
             updateControls();
         }
     }
-    // сообщаем залу исход раунда
     private void reportRound(int bet, int prize) {
         org.example.casino.RoundReporter.report(new org.example.casino.RoundResult(
                 org.example.casino.RoundReporter.nextRoundId(), Tiket.MOGILEVTSEV.id, bet, prize,

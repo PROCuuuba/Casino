@@ -76,7 +76,7 @@ public class Controller {
             PositiveHandler.vyigryshSumma = 0;
         }
         if (ChanceHandler.isBesplatno) {
-            freeRoundPending = true; // этот раунд проигран, следующий бесплатный
+            freeRoundPending = true;
         }
         reportRound(free ? 0 : 1, Math.max(vyigral, 0));
         if (prodolzhat) {
@@ -132,7 +132,6 @@ public class Controller {
             return true;
         }
     }
-    // сообщаем залу исход раунда: ставка 1 тикет, бесплатный раунд после шанса — 0
     private void reportRound(int bet, int prize) {
         org.example.casino.RoundReporter.report(new org.example.casino.RoundResult(
                 org.example.casino.RoundReporter.nextRoundId(), org.example.casino.Tiket.CHERNYH.id, bet, prize,

@@ -140,7 +140,6 @@ public class GameApplication extends Application {
         showDecision(decision);
     }
 
-    // сообщаем залу исход раунда; выигрышный сундук приносит 3 тикета (см. WinHandler)
     private void reportRound(int bet, GameDecision decision) {
         int prize = decision.getType() == ResultType.WIN ? 3 : 0;
         org.example.casino.RoundReporter.report(new org.example.casino.RoundResult(

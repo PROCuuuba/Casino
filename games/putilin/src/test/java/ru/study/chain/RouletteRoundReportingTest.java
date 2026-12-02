@@ -14,12 +14,6 @@ import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Сквозная проверка контракта выпуска 3: раунд реального автомата сообщается
- * игровому залу через {@link RoundReporter} с идентификатором автомата, ставкой,
- * призом и исходом. Координатор бонусов зала работает с этим сообщением независимо
- * от того, какой модуль его сформировал (AT3.1).
- */
 class RouletteRoundReportingTest {
 
     private final BalanceManager balance = BalanceManager.getInstance();
@@ -40,7 +34,7 @@ class RouletteRoundReportingTest {
 
     @Test
     void winningRoundIsReportedWithBetPrizeAndOutcome() {
-        RouletteGame game = gameLandingOn(0); // красный сектор
+        RouletteGame game = gameLandingOn(0);
         RouletteGame.SpinResult spin = game.play(BetColor.RED, 10);
         assertEquals(1, reported.size());
         RoundResult round = reported.getFirst();
@@ -53,7 +47,7 @@ class RouletteRoundReportingTest {
 
     @Test
     void losingRoundIsReportedAsLossWithoutPrize() {
-        RouletteGame game = gameLandingOn(1); // чёрный сектор
+        RouletteGame game = gameLandingOn(1);
         game.play(BetColor.RED, 10);
         assertEquals(1, reported.size());
         RoundResult round = reported.getFirst();

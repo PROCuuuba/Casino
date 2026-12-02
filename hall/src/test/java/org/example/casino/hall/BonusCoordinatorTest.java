@@ -11,11 +11,6 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Проверка соответствия T3.4–T3.6: общая история раундов, единственный бонус
- * за раунд, смена стратегии без пересчёта прошлых бонусов. Сообщение реального
- * игрового модуля проверяет {@code RouletteRoundReportingTest} в модуле путилина.
- */
 class BonusCoordinatorTest {
 
     private static RoundResult loss(long id, String machineId) {
@@ -45,9 +40,9 @@ class BonusCoordinatorTest {
             int coinsBefore = BalanceManager.getInstance().getCoins();
             RoundResult round = new RoundResult(RoundReporter.nextRoundId(), "barkalov.gamble", 1, 3, RoundResult.Outcome.WIN);
             RoundReporter.report(round);
-            RoundReporter.report(round); // повторное сообщение о том же раунде
-            assertEquals(1, coordinator.getHistory().size(), "повтор раунда не должен дублироваться в истории");
-            assertEquals(coinsBefore + 3, BalanceManager.getInstance().getCoins(), "повторный бонус за тот же раунд не начисляется");
+            RoundReporter.report(round);
+            assertEquals(1, coordinator.getHistory().size());
+            assertEquals(coinsBefore + 3, BalanceManager.getInstance().getCoins());
         } finally {
             coordinator.close();
         }
@@ -61,13 +56,12 @@ class BonusCoordinatorTest {
             for (long id = 1; id <= 5; id++) {
                 RoundReporter.report(loss(id, "barkalov.gamble"));
             }
-            assertEquals(coinsBefore, BalanceManager.getInstance().getCoins(), "без бонусов начислений нет");
+            assertEquals(coinsBefore, BalanceManager.getInstance().getCoins());
             coordinator.setStrategy(new HallStrategies.RegularVisitorStrategy());
             for (long id = 6; id <= 10; id++) {
                 RoundReporter.report(loss(id, "barkalov.gamble"));
             }
-            assertEquals(coinsBefore + 2, BalanceManager.getInstance().getCoins(),
-                    "новая стратегия работает со следующих раундов, прошлые не пересчитываются");
+            assertEquals(coinsBefore + 2, BalanceManager.getInstance().getCoins());
         } finally {
             coordinator.close();
         }
@@ -83,7 +77,7 @@ class BonusCoordinatorTest {
             RoundReporter.report(new RoundResult(RoundReporter.nextRoundId(), "putilin.pouches", 1, 3, RoundResult.Outcome.WIN));
             RoundReporter.report(new RoundResult(RoundReporter.nextRoundId(), "varganov.bags", 1, 3, RoundResult.Outcome.WIN));
             assertEquals(3, coordinator.getHistory().size());
-            assertEquals(List.of(3), bonuses, "серия побед складывается из раундов разных автоматов");
+            assertEquals(List.of(3), bonuses);
         } finally {
             coordinator.close();
         }
@@ -99,7 +93,7 @@ class BonusCoordinatorTest {
             RoundReporter.report(loss(RoundReporter.nextRoundId(), "larin.threerows"));
             RoundReporter.report(loss(RoundReporter.nextRoundId(), "putilin.pouches"));
             assertEquals(3, coordinator.getHistory().size());
-            assertEquals(List.of(4), bonuses, "стратегия «Исследователь» учитывает раунды разных автоматов одного сеанса");
+            assertEquals(List.of(4), bonuses);
         } finally {
             coordinator.close();
         }

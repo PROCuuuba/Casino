@@ -13,10 +13,6 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Проверка соответствия T3.1–T3.3: каждая стратегия возвращает ожидаемый бонус,
- * не начисляет бонус без основания и срабатывает ровно на границе условия.
- */
 class HallStrategiesTest {
 
     private static RoundResult round(long id, String machineId, int bet, int prize) {
@@ -32,7 +28,6 @@ class HallStrategiesTest {
         return round(id, machineId, 1, 3);
     }
 
-    /** Стратегия с предзаполненной историей; возвращает бонус за последний раунд. */
     private static int bonusOf(HallStrategy strategy, RoundResult... rounds) {
         InMemoryGameHistory history = new InMemoryGameHistory();
         for (RoundResult round : rounds) {

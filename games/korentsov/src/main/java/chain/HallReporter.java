@@ -4,8 +4,6 @@ import org.example.casino.RoundResult;
 import org.example.casino.RoundReporter;
 import org.example.casino.Tiket;
 
-// Сообщает игровому залу исход завершённого раунда этого автомата.
-// Возврат ставки (бесплатный шанс) отражается призом, равным ставке.
 final class HallReporter {
 
     private HallReporter() {
