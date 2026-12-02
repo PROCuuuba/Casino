@@ -1,12 +1,8 @@
 package chain;
 
-import javafx.scene.control.Alert;
-import javafx.scene.control.ButtonBar;
-import javafx.scene.control.ButtonType;
 import model.Player;
 
 import java.time.LocalDateTime;
-import java.util.Optional;
 
 // Обработчик проигрыша (3-е звено): завершает цепочку с финальным перемешиванием через память и наносекунды
 public class NegativeHandler extends Handler {
@@ -40,10 +36,7 @@ public class NegativeHandler extends Handler {
             strategyName = "Стандартный баланс";
         }
 
-        String reels = (roll % 2 == 0) ? "[ X ]  [ X ]  [ X ]" : "[ 0 ]  [ X ]  [ 0 ]";
-        String lossHeader = (roll < 50)
-                ? "Монетка потеряна, но всегда можно отыграться!"
-                : "Не повезло в этот раз, попробуйте снова!";
+        String reels = (roll % 2 == 0) ? "[ X ] [ X ] [ X ]" : "[ 0 ] [ X ] [ 0 ]";
 
         HallReporter.report(1, 0);
 
@@ -51,20 +44,9 @@ public class NegativeHandler extends Handler {
                 reels,
                 "ПРОИГРЫШ!",
                 strategyName,
-                "Монета потеряна. Баланс: " + player.getNumber()
+                "Ставка сгорела. Тик.: " + player.getNumber()
         );
 
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Вы проиграли!");
-        alert.setHeaderText(lossHeader);
-        alert.setContentText("Стратегия: " + strategyName
-                + "\nТекущий баланс: " + player.getNumber() + " монет.");
-
-        ButtonType replay = new ButtonType("Продолжить играть", ButtonBar.ButtonData.YES);
-        ButtonType vacation = new ButtonType("Отдохнуть", ButtonBar.ButtonData.NO);
-        alert.getButtonTypes().setAll(replay, vacation);
-
-        Optional<ButtonType> option = alert.showAndWait();
-        return option.isPresent() && option.get().getButtonData() == ButtonBar.ButtonData.YES;
+        return true;
     }
 }
