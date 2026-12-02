@@ -4,25 +4,48 @@ import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 import org.example.casino.BalanceManager;
 import org.example.casino.GameMachine;
+import org.example.casino.HallStrategy;
+import org.example.casino.RoundResult;
+
+import java.util.HashSet;
+import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.IntConsumer;
+import java.util.stream.Collectors;
 
 public class HelloController {
     private final GameCatalog catalog;
     private final BalanceManager balanceManager = BalanceManager.getInstance();
     private final BackgroundMusic music = new BackgroundMusic();
+    private final BonusCoordinator bonusCoordinator = new BonusCoordinator(StrategyCatalog.discover().getFirst());
+    private final RoundHistory history;
+    private final RoundHistoryWindow historyWindow;
+    private final BiConsumer<RoundResult, Integer> historyListener = this::recordRound;
+    private final IntConsumer balanceListener = this::refreshBalance;
+
+    // Трекер нажатых клавиш для секретной комбинации K+J+L
+    private final Set<KeyCode> pressedKeys = new HashSet<>();
+
+    private boolean closed;
 
     @FXML private ListView<GameMachine> machines;
     @FXML private FlowPane cards;
     @FXML private Button playButton;
     @FXML private Button musicButton;
+    @FXML private ComboBox<HallStrategy> strategyBox;
     @FXML private Label status;
     @FXML private Label balance;
+    @FXML private VBox strategyPanel; // Скрытая панель стратегий из FXML
 
     public HelloController() {
         this(GameCatalog.discover());
@@ -30,6 +53,9 @@ public class HelloController {
 
     HelloController(GameCatalog catalog) {
         this.catalog = catalog;
+        history = new RoundHistory(catalog.machines().stream()
+                .collect(Collectors.toMap(GameMachine::id, GameMachine::title)));
+        historyWindow = new RoundHistoryWindow(history);
     }
 
     @FXML
@@ -47,8 +73,96 @@ public class HelloController {
         machines.getSelectionModel().selectedItemProperty().addListener((value, oldMachine, newMachine) -> refreshCards());
         machines.getSelectionModel().selectFirst();
         refreshCards();
-        balanceManager.addListener(coins -> Platform.runLater(() -> balance.setText("🪙 " + coins)));
+
+        // --- НАСТРОЙКА СТРАТЕГИЙ (динамическое обнаружение через ServiceLoader) ---
+        strategyBox.getItems().setAll(StrategyCatalog.discover());
+        strategyBox.setValue(bonusCoordinator.getStrategy());
+        strategyBox.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(HallStrategy strategy) {
+                return strategy == null ? null : strategy.getName();
+            }
+            @Override
+            public HallStrategy fromString(String name) {
+                return strategyBox.getItems().stream()
+                        .filter(strategy -> strategy.getName().equals(name))
+                        .findFirst().orElse(null);
+            }
+        });
+        strategyBox.valueProperty().addListener((value, oldStrategy, newStrategy) -> {
+            if (newStrategy != null) {
+                bonusCoordinator.setStrategy(newStrategy);
+                status.setText("Стратегия бонусов: «" + newStrategy.getName() + "». Применяется со следующего раунда.");
+            }
+        });
+
+        bonusCoordinator.addBonusListener((round, bonus) -> Platform.runLater(() -> status.setText(
+                "Бонус по стратегии «" + bonusCoordinator.getStrategy().getName() + "»: +" + bonus
+                        + " монет за раунд на автомате «" + round.machineId() + "».")));
+        bonusCoordinator.addRoundListener(historyListener);
+        balanceManager.addListener(balanceListener);
         music.start();
+
+        // --- СЕКРЕТНАЯ КОМБИНАЦИЯ K + J + L ---
+        // Сцена ещё не прикреплена во время initialize(), поэтому ждём её появления
+        machines.sceneProperty().addListener((obs, oldScene, newScene) -> {
+            if (newScene != null) {
+                installSecretCombinationFilter(newScene);
+            }
+        });
+    }
+
+    private void installSecretCombinationFilter(javafx.scene.Scene scene) {
+        scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            pressedKeys.add(event.getCode());
+            if (pressedKeys.containsAll(Set.of(KeyCode.K, KeyCode.J, KeyCode.L))) {
+                toggleStrategyPanel();
+                pressedKeys.removeAll(Set.of(KeyCode.K, KeyCode.J, KeyCode.L));
+            }
+        });
+        scene.addEventFilter(KeyEvent.KEY_RELEASED, event -> {
+            pressedKeys.remove(event.getCode());
+        });
+    }
+
+    private void toggleStrategyPanel() {
+        boolean isCurrentlyVisible = strategyPanel.isVisible();
+        strategyPanel.setVisible(!isCurrentlyVisible);
+        strategyPanel.setManaged(!isCurrentlyVisible);
+
+        if (!isCurrentlyVisible) {
+            status.setText("Режим администратора зала активирован.");
+        } else {
+            status.setText("Режим администратора зала скрыт.");
+        }
+    }
+
+    @FXML
+    private void openHistory() {
+        historyWindow.show(machines.getScene().getWindow());
+    }
+
+    private void recordRound(RoundResult round, int bonus) {
+        history.add(round, bonus);
+        if (Platform.isFxApplicationThread()) historyWindow.refresh();
+        else Platform.runLater(() -> {
+            if (!closed) historyWindow.refresh();
+        });
+    }
+
+    private void refreshBalance(int coins) {
+        Platform.runLater(() -> {
+            if (!closed) balance.setText("🪙 " + coins);
+        });
+    }
+
+    void close() {
+        closed = true;
+        historyWindow.close();
+        bonusCoordinator.removeRoundListener(historyListener);
+        bonusCoordinator.close();
+        balanceManager.removeListener(balanceListener);
+        music.close();
     }
 
     @FXML
@@ -109,7 +223,8 @@ public class HelloController {
 
     private String description(GameMachine machine) {
         return switch (machine.id()) {
-            case "barkalov.gamble", "chernixa.ludka" -> "Испытайте удачу и выберите мешочек";
+            case "barkalov.gamble" -> "Испытайте удачу и выберите мешочек";
+            case "chernixa.ludka" -> "Потрясите магический шар и испытайте удачу";
             case "larin.threerows" -> "Соберите три одинаковых символа в ряд";
             case "putilin.pouches" -> "Ставки на цвет: красный и чёрный ×2, зелёный ×5";
             case "varganov.bags" -> "Откройте сундук и найдите награду";

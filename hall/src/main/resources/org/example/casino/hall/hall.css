@@ -32,3 +32,83 @@
 .card-button { -fx-background-color: #b85d35; -fx-text-fill: white; -fx-font-size: 10px; }
 .card-button:hover { -fx-background-color: #de8245; }
 .status-bar { -fx-background-color: #170d12; -fx-border-color: #593323 transparent transparent transparent; -fx-border-width: 1 0 0 0; -fx-text-fill: #d8bfa8; -fx-font-size: 11px; }
+.history-summary { -fx-text-fill: #f3d590; -fx-font-size: 12px; }
+.history-table { -fx-background-color: #211117; -fx-control-inner-background: #211117; -fx-control-inner-background-alt: #2d1920; -fx-border-color: #956f43; -fx-border-radius: 7; -fx-background-radius: 7; -fx-background-insets: 0; -fx-table-cell-border-color: #53303b; -fx-focus-color: #b98b48; -fx-faint-focus-color: transparent; }
+.history-table .column-header-background, .history-table .column-header, .history-table .filler { -fx-background-color: linear-gradient(to bottom, #48272f, #321b23); }
+.history-table .column-header { -fx-border-color: transparent #70462f #936335 transparent; -fx-padding: 10 5 10 5; }
+.history-table .column-header .label { -fx-text-fill: #f3d590; -fx-font-size: 12px; -fx-font-weight: bold; }
+.history-table .table-row-cell { -fx-background-color: #25151b; }
+.history-table .table-row-cell:odd { -fx-background-color: #2d1920; }
+.history-table .table-row-cell:selected { -fx-background-color: #754231; }
+.history-table .table-cell { -fx-text-fill: #ead4bd; -fx-padding: 10 8 10 8; -fx-font-size: 12px; }
+.history-table .table-row-cell:selected .table-cell { -fx-text-fill: #fff4d5; }
+.history-table .table-row-cell:empty { -fx-background-color: #211117; }
+.history-table .table-row-cell:empty .table-cell { -fx-border-color: transparent; }
+.history-table .placeholder .label { -fx-text-fill: #c7a58e; -fx-font-size: 13px; }
+.history-table .corner, .history-table .scroll-bar, .history-table .scroll-bar .track { -fx-background-color: #211117; }
+.history-table .scroll-bar .thumb { -fx-background-color: #79513a; -fx-background-radius: 6; }
+.history-table .scroll-bar .increment-button, .history-table .scroll-bar .decrement-button { -fx-background-color: transparent; }
+.history-table .scroll-bar .increment-arrow, .history-table .scroll-bar .decrement-arrow { -fx-background-color: #d8b58b; }
+.strategy-panel {
+    -fx-background-color: linear-gradient(to bottom, #3a1520, #5a1f2e);
+    -fx-border-color: #d4af37;
+    -fx-border-width: 2;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.5), 12, 0.3, 0, 4);
+}
+
+.strategy-panel .label {
+    -fx-text-fill: #f5e6c8;
+    -fx-font-weight: bold;
+    -fx-font-size: 15px;
+}
+
+/* Сам ComboBox со стратегиями */
+.strategy-panel .combo-box {
+    -fx-background-color: #2a0d14;
+    -fx-border-color: #d4af37;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 4 8 4 8;
+}
+
+.strategy-panel .combo-box .list-cell {
+    -fx-text-fill: #f5e6c8;
+    -fx-background-color: transparent;
+    -fx-font-size: 14px;
+}
+
+.strategy-panel .combo-box .arrow-button {
+    -fx-background-color: #d4af37;
+    -fx-border-radius: 0 8 8 0;
+    -fx-background-radius: 0 8 8 0;
+}
+
+.strategy-panel .combo-box .arrow-button .arrow {
+    -fx-background-color: #2a0d14;
+}
+
+.strategy-panel .combo-box-popup .list-view {
+    -fx-background-color: #2a0d14;
+    -fx-border-color: #d4af37;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}
+
+.strategy-panel .combo-box-popup .list-cell {
+    -fx-text-fill: #f5e6c8;
+    -fx-background-color: transparent;
+    -fx-padding: 6 10 6 10;
+}
+
+.strategy-panel .combo-box-popup .list-cell:hover {
+    -fx-background-color: #6d202b;
+    -fx-text-fill: #ffd97a;
+}
+
+.strategy-panel .combo-box-popup .list-cell:filled:selected {
+    -fx-background-color: #d4af37;
+    -fx-text-fill: #2a0d14;
+    -fx-font-weight: bold;
+}

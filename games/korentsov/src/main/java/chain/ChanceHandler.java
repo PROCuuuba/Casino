@@ -1,12 +1,8 @@
 package chain;
 
-import javafx.scene.control.Alert;
-import javafx.scene.control.ButtonBar;
-import javafx.scene.control.ButtonType;
 import model.Player;
 
 import java.time.LocalDateTime;
-import java.util.Optional;
 
 // Обработчик бесплатного шанса (2-е звено): дополнительно перемешивает запрос с адресом объекта и датой/временем
 public class ChanceHandler extends Handler {
@@ -53,25 +49,15 @@ public class ChanceHandler extends Handler {
         }
 
         player.addNumber(1);
+        HallReporter.report(1, 1);
 
         updateScreen(
-                "[ BAR ] [ BAR ] [ ? ]",
-                "ШАНС! БЕСПЛАТНЫЙ ХОД",
+                "[BAR] [BAR] [ ? ]",
+                "ШАНС! БЕСПЛ. ХОД",
                 strategyName,
-                "Монета возвращена. Баланс: " + player.getNumber()
+                "Возврат 1 тик. Тик.: " + player.getNumber()
         );
 
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Вы проиграли!");
-        alert.setHeaderText("Но судьба дает Вам шанс сыграть еще раз бесплатно!");
-        alert.setContentText("Стратегия: " + strategyName
-                + "\nМонетка возвращена на счет. Баланс: " + player.getNumber() + " монет.");
-
-        ButtonType useChance = new ButtonType("Продолжить бесплатно", ButtonBar.ButtonData.YES);
-        ButtonType stop = new ButtonType("Отдохнуть", ButtonBar.ButtonData.NO);
-        alert.getButtonTypes().setAll(useChance, stop);
-
-        Optional<ButtonType> option = alert.showAndWait();
-        return option.isPresent() && option.get().getButtonData() == ButtonBar.ButtonData.YES;
+        return true;
     }
 }

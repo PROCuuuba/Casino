@@ -51,6 +51,8 @@ public class Controller implements Initializable {
     private final Player player1 = new Player("Игрок", 0);
     private ActionChain action = null;
     private TranslateTransition coinBounce;
+    private boolean freeRoundPending;
+    private static final int WIN_PRIZE = 3;
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         firstBag.setOnAction(this::onBag);
@@ -123,6 +125,7 @@ public class Controller implements Initializable {
     }
     private void finishRound() {
         RoundResult result = action.process();
+        reportRound(result);
         if (result.replay()) {
             if (result.outcome() == RoundResult.Outcome.FREE_ROUND)
                 showRound("Бесплатный раунд. Выберите мешочек.");
@@ -135,6 +138,26 @@ public class Controller implements Initializable {
             action = null;
             updateView(message);
         }
+    }
+    private void reportRound(RoundResult result) {
+        boolean free = freeRoundPending;
+        freeRoundPending = false;
+        int bet;
+        int prize;
+        org.example.casino.RoundResult.Outcome outcome;
+        if (result.outcome() == RoundResult.Outcome.FREE_ROUND) {
+            bet = 1;
+            prize = 0;
+            outcome = org.example.casino.RoundResult.Outcome.LOSS;
+            freeRoundPending = true;
+        } else {
+            bet = free ? 0 : 1;
+            boolean win = result.outcome() == RoundResult.Outcome.WIN;
+            prize = win ? WIN_PRIZE : 0;
+            outcome = win ? org.example.casino.RoundResult.Outcome.WIN : org.example.casino.RoundResult.Outcome.LOSS;
+        }
+        org.example.casino.RoundReporter.report(new org.example.casino.RoundResult(
+                org.example.casino.RoundReporter.nextRoundId(), org.example.casino.Tiket.BARKALOV.id, bet, prize, outcome));
     }
     private void showRound(String message) {
         bags.setDisable(false);

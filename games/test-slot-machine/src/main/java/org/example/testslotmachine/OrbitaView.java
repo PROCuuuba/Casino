@@ -90,11 +90,19 @@ final class OrbitaView {
         if (payout > 0) {
             balance.addTickets(Tiket.ORBITA, payout);
         }
+        reportRound(OrbitaRules.STAKE, payout);
         result.setText(switch (payout) {
             case OrbitaRules.TRIPLE_PAYOUT -> "Три одинаковых! Выплата: 6 монет";
             case OrbitaRules.PAIR_PAYOUT -> "Пара. Ставка возвращена";
             default -> "Все символы разные. Выплаты нет";
         });
+    }
+
+    private void reportRound(int bet, int prize) {
+        org.example.casino.RoundReporter.report(new org.example.casino.RoundResult(
+                org.example.casino.RoundReporter.nextRoundId(), Tiket.ORBITA.id, bet, prize,
+                prize > bet ? org.example.casino.RoundResult.Outcome.WIN
+                        : org.example.casino.RoundResult.Outcome.LOSS));
     }
     private static void showSymbol(Label reel, Symbol symbol) {
         reel.setText(symbol.glyph);
