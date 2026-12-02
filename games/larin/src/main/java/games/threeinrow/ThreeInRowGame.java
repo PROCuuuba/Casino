@@ -65,10 +65,11 @@ public final class ThreeInRowGame {
         }
         spinButton.setStyle("-fx-font-size: 15px; -fx-background-color: #2ecc71; -fx-text-fill: white;");
         spinButton.setOnAction(event -> spin());
+        String exchangeStyle = "-fx-font-size: 15px; -fx-background-color: #34495e; -fx-text-fill: white;";
         Button topUpButton = new Button("Монета → тикет");
-        topUpButton.setStyle("-fx-font-size: 15px;" + Tiket.LARIN.knopka());
+        topUpButton.setStyle(exchangeStyle);
         Button backButton = new Button("Тикет в монетку");
-        backButton.setStyle("-fx-font-size: 15px;" + Tiket.LARIN.knopka());
+        backButton.setStyle(exchangeStyle);
         backButton.setOnAction(event -> {
             if (wallet.exchangeToCoins(Tiket.LARIN, TOP_UP_AMOUNT)) {
                 statusLabel.setText("Тикет обменян на монетку.");
@@ -90,7 +91,7 @@ public final class ThreeInRowGame {
         hint.setWrapText(true);
         hint.setMaxWidth(380);
         hint.setAlignment(Pos.CENTER);
-        balanceLabel.setStyle("-fx-font-size: 18px;" + Tiket.LARIN.metka());
+        balanceLabel.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
         spinsLabel.setStyle("-fx-font-size: 13px;");
         statusLabel.setStyle("-fx-font-size: 14px;");
         statusLabel.setWrapText(true);

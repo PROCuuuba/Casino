@@ -5,7 +5,7 @@ import org.example.casino.FxGameMachine;
 
 public final class LudkaMachine extends FxGameMachine {
     public LudkaMachine() {
-        super("chernixa.ludka", "Ludka — Черных");
+        super("chernixa.ludka", "Ludka");
     }
 
     @Override

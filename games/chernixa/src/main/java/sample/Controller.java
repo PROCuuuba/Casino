@@ -37,10 +37,6 @@ public class Controller {
     @FXML
     private ListView<String> zhurnal;
     @FXML
-    private Button btnPay;
-    @FXML
-    private Button btnNazad;
-    @FXML
     private Button btnStart;
     @FXML
     private Label status;
@@ -54,9 +50,6 @@ public class Controller {
     @FXML
     void initialize() {
         player1 = new Player("Vasya", 0);
-        labelTiket.setStyle(Tiket.CHERNYH.metka());
-        btnPay.setStyle(Tiket.CHERNYH.knopka());
-        btnNazad.setStyle(Tiket.CHERNYH.knopka());
         obnovitLabel();
         sharStil(false);
 

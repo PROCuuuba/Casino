@@ -10,7 +10,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 enum GameSound {
-    COIN("coin.wav"),
     DRAW("draw.wav"),
     WIN("win.wav"),
     LOSS("loss.wav"),

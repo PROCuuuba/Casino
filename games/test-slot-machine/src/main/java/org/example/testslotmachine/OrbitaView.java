@@ -29,7 +29,6 @@ final class OrbitaView {
     };
     Parent createContent() {
         balanceValue.setId("orbitaBalance");
-        balanceValue.setStyle(Tiket.ORBITA.metka());
         result.setId("orbitaResult");
         firstReel.setId("orbitaReel1");
         secondReel.setId("orbitaReel2");
@@ -50,11 +49,9 @@ final class OrbitaView {
         spin.setOnAction(event -> playRound());
         Button addCoin = new Button("Монета → тикет");
         addCoin.setId("orbitaAddCoin");
-        addCoin.setStyle(Tiket.ORBITA.knopka());
         addCoin.setOnAction(event -> balance.exchangeToTickets(Tiket.ORBITA, 1));
         Button backCoin = new Button("Тикет в монетку");
         backCoin.setId("orbitaBackCoin");
-        backCoin.setStyle(Tiket.ORBITA.knopka());
         backCoin.setOnAction(event -> balance.exchangeToCoins(Tiket.ORBITA, 1));
         HBox actions = new HBox(10, spin, addCoin, backCoin);
         actions.setAlignment(Pos.CENTER);

@@ -8,7 +8,7 @@ import java.io.IOException;
 
 public final class GambleMachine extends FxGameMachine {
     public GambleMachine() {
-        super("barkalov.gamble", "Три мешочка — Баркалов");
+        super("barkalov.gamble", "Три мешочка");
     }
 
     @Override

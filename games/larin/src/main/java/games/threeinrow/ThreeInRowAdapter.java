@@ -8,7 +8,7 @@ import org.example.casino.FxGameMachine;
 public final class ThreeInRowAdapter extends FxGameMachine {
 
     public ThreeInRowAdapter() {
-        super("larin.threerows", "Три в ряд — Ларин");
+        super("larin.threerows", "Три в ряд");
     }
 
     @Override

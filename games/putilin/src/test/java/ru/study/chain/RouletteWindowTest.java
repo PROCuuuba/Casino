@@ -120,7 +120,7 @@ class RouletteWindowTest {
         onFx(() -> {
             PouchMachine machine = new PouchMachine();
             assertEquals("putilin.pouches", machine.id());
-            assertEquals("Рулетка — Путилин", machine.title());
+            assertEquals("Рулетка", machine.title());
             for (int session = 0; session < 2; session++) {
                 int expectedBalance = balance.getTickets(Tiket.PUTILIN);
                 FutureTask<Void> interaction = new FutureTask<>(() -> {

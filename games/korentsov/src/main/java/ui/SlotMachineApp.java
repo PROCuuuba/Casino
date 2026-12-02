@@ -22,6 +22,7 @@ import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
 import javafx.stage.Stage;
 import model.Player;
+import org.example.casino.CoinIcon;
 import org.example.casino.Tiket;
 
 import java.io.InputStream;
@@ -45,6 +46,7 @@ public class SlotMachineApp extends Application {
     private Button btnStop;
 
     private Label lblScreenReels;
+    private HBox coinReels;
     private Label lblScreenResult;
     private Label lblScreenStrategy;
     private Label lblScreenDetails;
@@ -91,7 +93,6 @@ public class SlotMachineApp extends Application {
         lblBalance = new Label();
         lblBalance.setFont(Font.font("System", FontWeight.BOLD, 16));
         lblBalance.setTextFill(Color.web("#FFD700"));
-        lblBalance.setStyle(Tiket.KORENTSOV.metka());
 
         lblGamesCount = new Label();
         lblGamesCount.setFont(Font.font("System", FontWeight.SEMI_BOLD, 14));
@@ -106,13 +107,15 @@ public class SlotMachineApp extends Application {
         lblHint.setFont(Font.font("System", FontWeight.SEMI_BOLD, 14));
         lblHint.setTextFill(Color.web("#F0F4F8"));
 
+        String exchangeStyle = "-fx-font-size: 12px; -fx-background-color: #FFD700; -fx-text-fill: #1A1A1A; "
+                + "-fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 7 10 7 10;";
         Button btnPay = new Button("Монета → тикет");
-        btnPay.setStyle("-fx-font-size: 12px; -fx-background-radius: 6; -fx-padding: 7 10 7 10;" + Tiket.KORENTSOV.knopka());
+        btnPay.setStyle(exchangeStyle);
         btnPay.setCursor(Cursor.HAND);
         btnPay.setOnAction(this::onPay);
 
         Button btnNazad = new Button("Тикет в монетку");
-        btnNazad.setStyle("-fx-font-size: 12px; -fx-background-radius: 6; -fx-padding: 7 10 7 10;" + Tiket.KORENTSOV.knopka());
+        btnNazad.setStyle(exchangeStyle);
         btnNazad.setCursor(Cursor.HAND);
         btnNazad.setOnAction(this::onNazad);
 
@@ -142,8 +145,7 @@ public class SlotMachineApp extends Application {
         root.setStyle("-fx-background-color: #282C2F;");
 
         updateStatsUI();
-        updateMachineScreen(
-                "[ $ ] [ $ ] [ $ ]",
+        showCoinReels(
                 "ВСТАВЬТЕ ТИКЕТ",
                 "Автомат готов к игре",
                 "Нажмите «Начать игру»"
@@ -167,6 +169,7 @@ public class SlotMachineApp extends Application {
         lblScreenReels.setFont(Font.font("Consolas", FontWeight.BOLD, 14));
         lblScreenReels.setTextAlignment(TextAlignment.CENTER);
         lblScreenReels.setWrapText(false);
+        coinReels = new HBox(8, new CoinIcon(14), new CoinIcon(14), new CoinIcon(14));
 
         lblScreenResult = new Label();
         lblScreenResult.setFont(Font.font("System", FontWeight.BOLD, 12));
@@ -198,6 +201,7 @@ public class SlotMachineApp extends Application {
     }
 
     private void updateMachineScreen(String reels, String resultTitle, String strategyName, String details) {
+        lblScreenReels.setGraphic(null);
         lblScreenReels.setText(reels);
         lblScreenResult.setText(resultTitle);
         lblScreenStrategy.setText(strategyName);
@@ -220,6 +224,11 @@ public class SlotMachineApp extends Application {
         updateStatsUI();
     }
 
+    private void showCoinReels(String resultTitle, String strategyName, String details) {
+        updateMachineScreen("", resultTitle, strategyName, details);
+        lblScreenReels.setGraphic(coinReels);
+    }
+
     public void onPay(ActionEvent actionEvent) {
         if (!player1.obmenyat(1)) {
             lblHint.setText("В зале нет монет для обмена!");
@@ -228,8 +237,7 @@ public class SlotMachineApp extends Application {
         updateStatsUI();
         if (action == null) {
             lblHint.setText("Монетка обменяна на тикет! Нажмите «Начать игру».");
-            updateMachineScreen(
-                    "[ $ ] [ $ ] [ $ ]",
+            showCoinReels(
                     "ТИКЕТ ПРИНЯТ",
                     "Тикетов: " + player1.getNumber(),
                     "Нажмите «Начать игру»"
@@ -261,8 +269,7 @@ public class SlotMachineApp extends Application {
         btnStop.setDisable(true);
         view.setImage(coinSplashImage);
         lblHint.setText("Игра окончена. Нажмите «Начать игру» для нового раунда.");
-        updateMachineScreen(
-                "[ $ ] [ $ ] [ $ ]",
+        showCoinReels(
                 "ИГРА ОКОНЧЕНА",
                 "Итого тикетов: " + player1.getNumber(),
                 "Нажмите «Начать игру»"
@@ -297,8 +304,7 @@ public class SlotMachineApp extends Application {
         updateStatsUI();
         lblHint.setText("Тикет обменян на монетку!");
         if (action == null) {
-            updateMachineScreen(
-                    "[ $ ] [ $ ] [ $ ]",
+            showCoinReels(
                     "ВОЗВРАТ В МОНЕТЫ",
                     "Тикетов: " + player1.getNumber(),
                     "Нажмите «Начать игру»"

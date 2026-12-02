@@ -25,6 +25,10 @@ public final class ButtonSound {
         });
     }
 
+    public static void stop() {
+        if (click != null) click.stop();
+    }
+
     private static boolean isButton(Object target) {
         if (!(target instanceof Node)) return false;
         for (Node node = (Node) target; node != null; node = node.getParent()) {

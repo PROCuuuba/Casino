@@ -38,7 +38,6 @@ public abstract class FxGameMachine implements GameMachine {
         try {
             prepare(stage);
             addNavigation(stage);
-            ButtonSound.install(stage.getScene());
             stage.setTitle(title);
             stage.showAndWait();
         } catch (Exception failure) {
@@ -78,5 +77,6 @@ public abstract class FxGameMachine implements GameMachine {
         Scene framedScene = new Scene(frame, scene.getWidth(), scene.getHeight() + footer.prefHeight(scene.getWidth()));
         framedScene.getStylesheets().setAll(scene.getStylesheets());
         stage.setScene(framedScene);
+        frame.requestFocus();
     }
 }

@@ -11,8 +11,11 @@ import javafx.scene.control.ListView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import org.example.casino.BalanceManager;
+import org.example.casino.ButtonSound;
+import org.example.casino.CoinIcon;
 import org.example.casino.GameMachine;
 import org.example.casino.HallStrategy;
 import org.example.casino.RoundResult;
@@ -73,6 +76,8 @@ public class HelloController {
         machines.getSelectionModel().selectedItemProperty().addListener((value, oldMachine, newMachine) -> refreshCards());
         machines.getSelectionModel().selectFirst();
         refreshCards();
+        status.visibleProperty().bind(status.textProperty().isNotEmpty());
+        status.managedProperty().bind(status.visibleProperty());
 
         // --- НАСТРОЙКА СТРАТЕГИЙ (динамическое обнаружение через ServiceLoader) ---
         strategyBox.getItems().setAll(StrategyCatalog.discover());
@@ -98,10 +103,11 @@ public class HelloController {
 
         bonusCoordinator.addBonusListener((round, bonus) -> Platform.runLater(() -> status.setText(
                 "Бонус по стратегии «" + bonusCoordinator.getStrategy().getName() + "»: +" + bonus
-                        + " монет за раунд на автомате «" + round.machineId() + "».")));
+                        + " монет за раунд на автомате «" + history.machineTitle(round.machineId()) + "».")));
         bonusCoordinator.addRoundListener(historyListener);
+        balance.setGraphic(new CoinIcon(22));
         balanceManager.addListener(balanceListener);
-        balance.setText("$ " + balanceManager.getCoins());
+        balance.setText(Integer.toString(balanceManager.getCoins()));
         music.start();
 
         // --- СЕКРЕТНАЯ КОМБИНАЦИЯ K + J + L ---
@@ -153,7 +159,7 @@ public class HelloController {
 
     private void refreshBalance(int coins) {
         Platform.runLater(() -> {
-            if (!closed) balance.setText("$ " + coins);
+            if (!closed) balance.setText(Integer.toString(coins));
         });
     }
 
@@ -171,6 +177,7 @@ public class HelloController {
         GameMachine machine = machines.getSelectionModel().getSelectedItem();
         if (machine == null) return;
         try {
+            ButtonSound.stop();
             machine.open();
             status.setText("Вы вернулись в каталог. Можно выбрать другой автомат.");
         } catch (RuntimeException | LinkageError failure) {
@@ -213,7 +220,10 @@ public class HelloController {
             machines.getSelectionModel().select(machine);
             openSelected();
         });
-        VBox card = new VBox(9, icon, title, detail, open);
+        VBox content = new VBox(9, icon, title, detail);
+        content.setAlignment(Pos.TOP_CENTER);
+        VBox.setVgrow(content, Priority.ALWAYS);
+        VBox card = new VBox(9, content, open);
         card.setAlignment(Pos.CENTER);
         card.getStyleClass().add("game-card");
         card.getStyleClass().add(machine.id().replace('.', '-'));

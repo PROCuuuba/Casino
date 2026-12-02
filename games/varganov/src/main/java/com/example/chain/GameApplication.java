@@ -19,7 +19,6 @@ import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
 import javafx.stage.Modality;
 import javafx.stage.StageStyle;
-import org.example.casino.ButtonSound;
 public class GameApplication extends Application {
     private final Player player = new Player("Игрок", 0);
     private final ActionChain actionChain = new ActionChain();
@@ -48,14 +47,15 @@ public class GameApplication extends Application {
         title.setStyle("-fx-font-size: 27px; -fx-font-weight: bold; -fx-text-fill: #fff0ce;");
         Label subtitle = new Label("Один из сундуков может принести монеты или бесплатную попытку.");
         subtitle.setStyle("-fx-font-size: 13px; -fx-text-fill: #ddc4a2;");
-        coinsLabel.setStyle("-fx-font-size: 16px;" + Tiket.VARGANOV.metka());
+        coinsLabel.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #f4c950;");
         infoLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: #f2dfc3; -fx-padding: 8 14 8 14; "
                 + "-fx-background-color: rgba(0,0,0,0.22); -fx-background-radius: 8;");
+        String exchangeStyle = "-fx-font-size: 14px; -fx-background-color: #e1aa3e; -fx-font-weight: bold;";
         Button addCoinButton = new Button("Монета → тикет");
-        addCoinButton.setStyle("-fx-font-size: 14px;" + Tiket.VARGANOV.knopka());
+        addCoinButton.setStyle(exchangeStyle);
         addCoinButton.setOnAction(event -> addCoin());
         Button backCoinButton = new Button("Тикет в монетку");
-        backCoinButton.setStyle("-fx-font-size: 14px;" + Tiket.VARGANOV.knopka());
+        backCoinButton.setStyle(exchangeStyle);
         backCoinButton.setOnAction(event -> backCoin());
         startButton.setStyle("-fx-font-size: 14px; -fx-background-color: #5e9f62; -fx-text-fill: white; -fx-font-weight: bold;");
         startButton.setOnAction(event -> startGame());
@@ -78,7 +78,6 @@ public class GameApplication extends Application {
         root.setCenter(chestBox);
         updatePlayerInfo();
         Scene scene = new Scene(root, 690, 490);
-        ButtonSound.install(scene);
         stage.setScene(scene);
         stage.setResizable(false);
     }
@@ -198,7 +197,6 @@ public class GameApplication extends Application {
         content.setPadding(new Insets(26, 32, 28, 32));
         content.setStyle("-fx-background-color: linear-gradient(to bottom, #751d29, #2b0d15); -fx-border-color: #e0ad4e; -fx-border-width: 2; -fx-border-radius: 12; -fx-background-radius: 12;");
         Scene scene = new Scene(content, 410, 210);
-        ButtonSound.install(scene);
         dialog.setScene(scene);
         dialog.setResizable(false);
         dialog.showAndWait();

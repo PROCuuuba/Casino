@@ -17,7 +17,6 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Window;
-import org.example.casino.Tiket;
 import javafx.util.Duration;
 import java.net.URL;
 import java.util.ResourceBundle;
@@ -63,9 +62,6 @@ public class Controller implements Initializable {
         coinBounce.setToY(-16);
         coinBounce.setCycleCount(2);
         coinBounce.setAutoReverse(true);
-        payButton.setStyle(Tiket.BARKALOV.knopka());
-        nazadButton.setStyle(Tiket.BARKALOV.knopka());
-        balance.setStyle(Tiket.BARKALOV.metka());
         playerName.setText(player1.getName());
         updateView("Внесите монету, чтобы начать игру.");
     }
@@ -83,7 +79,6 @@ public class Controller implements Initializable {
         }
         updateView("Тикет получен. Нажмите «Начать игру».");
         coinBounce.playFromStart();
-        GameSound.COIN.play();
     }
     @FXML
     public void onNazad(ActionEvent event) {
@@ -92,7 +87,6 @@ public class Controller implements Initializable {
             return;
         }
         updateView("Тикет обменян на монету.");
-        GameSound.COIN.play();
     }
     @FXML
     public void onStart(ActionEvent event) {

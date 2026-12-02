@@ -30,9 +30,13 @@ final class RoundHistory {
         Objects.requireNonNull(round);
         if (bonus < 0) throw new IllegalArgumentException("Бонус не может быть отрицательным");
         if (entries.containsKey(round.roundId())) return false;
-        entries.put(round.roundId(), new Entry(round, titles.getOrDefault(round.machineId(), round.machineId()),
+        entries.put(round.roundId(), new Entry(round, machineTitle(round.machineId()),
                 LocalDateTime.now(clock), bonus));
         return true;
+    }
+
+    String machineTitle(String id) {
+        return titles.getOrDefault(id, id);
     }
 
     synchronized List<Entry> entries() {

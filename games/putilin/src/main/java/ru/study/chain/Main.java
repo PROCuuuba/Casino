@@ -1,5 +1,4 @@
 package ru.study.chain;
-import org.example.casino.Tiket;
 import javafx.animation.Interpolator;
 import javafx.animation.RotateTransition;
 import javafx.application.Application;
@@ -45,7 +44,7 @@ public final class Main extends Application {
     void prepare(Stage stage) {
         Label title = new Label("Рулетка");
         title.setStyle("-fx-font-size: 27px; -fx-font-weight: bold;");
-        balance.setStyle("-fx-font-size: 17px;" + Tiket.PUTILIN.metka());
+        balance.setStyle("-fx-font-size: 17px;");
         Pane wheelPane = createWheel();
         colorRow = new HBox(8);
         colorRow.setAlignment(Pos.CENTER);
@@ -86,8 +85,6 @@ public final class Main extends Application {
         status.setId("rouletteStatus");
         spin.setStyle("-fx-background-color: #dbab45; -fx-font-weight: bold; -fx-background-radius: 7;");
         spin.setOnAction(e -> spinWheel());
-        addCoins.setStyle(Tiket.PUTILIN.knopka());
-        backCoins.setStyle(Tiket.PUTILIN.knopka());
         addCoins.setOnAction(e -> {
             if (!game.getPlayer().obmenyat(1)) status.setText("В зале нет монет для обмена.");
             refresh();

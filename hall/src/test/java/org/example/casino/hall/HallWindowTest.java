@@ -9,12 +9,14 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.TableView;
 import javafx.scene.control.ComboBox;
+import javafx.scene.layout.FlowPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
 import javafx.util.Duration;
 import org.example.casino.BalanceManager;
+import org.example.casino.CoinIcon;
 import org.example.casino.GameMachine;
 import org.example.casino.Tiket;
 import org.example.casino.RoundReporter;
@@ -66,6 +68,33 @@ class HallWindowTest {
         Platform.runLater(reset);
         reset.get(5, TimeUnit.SECONDS);
     }
+    @Test
+    void alignsPlayButtonsAndHidesEmptyStatus() throws Exception {
+        withHall(hall -> {
+            Parent root = hall.getScene().getRoot();
+            root.applyCss();
+            root.layout();
+            Label balance = (Label) root.lookup("#balance");
+            assertEquals("0", balance.getText());
+            assertInstanceOf(CoinIcon.class, balance.getGraphic());
+            FlowPane cards = (FlowPane) root.lookup("#cards");
+            double previousCardX = Double.POSITIVE_INFINITY;
+            double rowButtonY = 0;
+            for (var card : cards.getChildren()) {
+                Button play = button((Parent) card, "Играть");
+                double buttonY = play.localToScene(play.getLayoutBounds()).getMaxY();
+                if (card.getLayoutX() <= previousCardX) rowButtonY = buttonY;
+                assertEquals(rowButtonY, buttonY, 0.1);
+                previousCardX = card.getLayoutX();
+            }
+            Label status = (Label) root.lookup("#status");
+            assertFalse(status.isVisible());
+            assertFalse(status.isManaged());
+            button(root, "Добавить 5 монет").fire();
+            assertTrue(status.isVisible());
+            assertTrue(status.getText().contains("добавлено 5 монет"));
+        });
+    }
     @ParameterizedTest(name = "{0}")
     @MethodSource("bagGames")
     void startsTheSelectedGameAndReturnsViaItsButton(Play scenario) throws Exception {
@@ -107,7 +136,7 @@ class HallWindowTest {
             int[] settled = new int[1];
             select(hall, "putilin.pouches");
             Parent card = (Parent) hall.getScene().lookup(".putilin-pouches");
-            assertTrue(labels(card).contains("Рулетка — Путилин"));
+            assertTrue(labels(card).contains("Рулетка"));
             assertTrue(labels(card).contains("Ставки на цвет: красный и чёрный ×2, зелёный ×5"));
             play(hall, "putilin.pouches", game -> {
                 Parent root = game.getScene().getRoot();
@@ -133,7 +162,7 @@ class HallWindowTest {
                 wait.play();
             });
             completed.get(2, TimeUnit.SECONDS);
-            assertEquals("$ 25", ((Label) hall.getScene().lookup("#balance")).getText());
+            assertEquals("25", ((Label) hall.getScene().lookup("#balance")).getText());
             play(hall, "barkalov.gamble", game -> {
                 Parent root = game.getScene().getRoot();
                 button(root, "Монета → тикет").fire();
@@ -234,7 +263,7 @@ class HallWindowTest {
             });
             play(hall, "larin.threerows", game -> {
                 Parent root = game.getScene().getRoot();
-                assertEquals("$ " + balance.getCoins(), ((Label) hall.getScene().lookup("#balance")).getText());
+                assertEquals(Integer.toString(balance.getCoins()), ((Label) hall.getScene().lookup("#balance")).getText());
                 assertTrue(labels(root).contains("Тикетов: " + balance.getTickets(Tiket.LARIN)));
                 button(root, "В каталог").fire();
             });
@@ -288,7 +317,7 @@ class HallWindowTest {
             Stage window = historyWindow();
             var entry = historyTable(window).getItems().getFirst();
             assertEquals(round, entry.round());
-            assertEquals("Рулетка — Путилин", entry.machineTitle());
+            assertEquals("Рулетка", entry.machineTitle());
             assertEquals(3, entry.bonus());
             RoundReporter.report(round);
             assertEquals(1, historyTable(window).getItems().size());
@@ -342,6 +371,7 @@ class HallWindowTest {
                         .map(Stage.class::cast).findFirst().orElseThrow();
                 assertEquals(machine.title(), game.getTitle());
                 assertEquals(Modality.APPLICATION_MODAL, game.getModality());
+                assertSame(game.getScene().getRoot(), game.getScene().getFocusOwner());
                 action.run(game);
                 return null;
             } catch (Exception | AssertionError failure) {

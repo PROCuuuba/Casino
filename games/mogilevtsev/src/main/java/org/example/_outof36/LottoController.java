@@ -82,9 +82,6 @@ public final class LottoController {
         for (int matches = 2; matches <= LottoRules.PICKS; matches++) {
             addPrizeRow(matches - 1, Integer.toString(matches), LottoRules.prizeFor(matches));
         }
-        topUpButton.setStyle(Tiket.MOGILEVTSEV.knopka());
-        backButton.setStyle(Tiket.MOGILEVTSEV.knopka());
-        balanceValue.setStyle(Tiket.MOGILEVTSEV.metka());
         clearResult();
         updateBalance(balance.getCoins());
     }

@@ -5,7 +5,7 @@ import org.example.casino.FxGameMachine;
 
 public final class PixelMachine extends FxGameMachine {
     public PixelMachine() {
-        super("korentsov.pixel", "Пиксельный автомат — Коренцов");
+        super("korentsov.pixel", "Пиксельный автомат");
     }
 
     @Override
