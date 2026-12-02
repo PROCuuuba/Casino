@@ -223,7 +223,8 @@ public class HelloController {
 
     private String description(GameMachine machine) {
         return switch (machine.id()) {
-            case "barkalov.gamble", "chernixa.ludka" -> "Испытайте удачу и выберите мешочек";
+            case "barkalov.gamble" -> "Испытайте удачу и выберите мешочек";
+            case "chernixa.ludka" -> "Потрясите магический шар и испытайте удачу";
             case "larin.threerows" -> "Соберите три одинаковых символа в ряд";
             case "putilin.pouches" -> "Ставки на цвет: красный и чёрный ×2, зелёный ×5";
             case "varganov.bags" -> "Откройте сундук и найдите награду";
