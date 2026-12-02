@@ -1,7 +1,7 @@
 package sample;
 
 public abstract class Handler {
-
+    public static boolean pusto = false;
     private Handler processor;
 
     public Handler(Handler processor) {
@@ -9,9 +9,11 @@ public abstract class Handler {
     }
 
     public boolean process(Integer request) {
-        if (processor != null)
+        if (processor != null) {
             return processor.process(request);
-        else
+        } else {
+            pusto = true;
             return true;
+        }
     }
 }
