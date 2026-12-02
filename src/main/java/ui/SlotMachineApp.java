@@ -7,7 +7,6 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
@@ -23,6 +22,9 @@ import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
 import javafx.stage.Stage;
 import model.Player;
+import strategy.BonusCoordinator;
+import strategy.RoundResult;
+import strategy.WinStreakStrategy;
 
 import java.io.InputStream;
 import java.util.Objects;
@@ -31,9 +33,12 @@ import java.util.Objects;
 public class SlotMachineApp extends Application {
     private static final double MACHINE_WIDTH = 418;
     private static final double MACHINE_HEIGHT = 560;
+    private static final String MACHINE_ID = "korentsov";
 
     private Player player1;
     private ActionChain action = null;
+    private BonusCoordinator bonusCoordinator;
+    private long roundSequence = 0;
 
     private ImageView view;
     private Image coinSplashImage;
@@ -42,11 +47,13 @@ public class SlotMachineApp extends Application {
     private Label lblBalance;
     private Label lblGamesCount;
     private Label lblHint;
+    private Button btnStop;
 
     private Label lblScreenReels;
     private Label lblScreenResult;
     private Label lblScreenStrategy;
     private Label lblScreenDetails;
+    private Label lblScreenBonus;
 
     // Создает интерфейс автомата, загружает PNG-ресурсы и настраивает обработчики
     @Override
@@ -54,6 +61,7 @@ public class SlotMachineApp extends Application {
         primaryStage.setTitle("Игровой автомат — Цепочка обязанностей");
 
         player1 = new Player("Николай", 1);
+        bonusCoordinator = new BonusCoordinator(new WinStreakStrategy());
 
         coinSplashImage = loadPngImage("/splash.png");
         slotMachineImage = loadPngImage("/slot_machine.png");
@@ -68,23 +76,9 @@ public class SlotMachineApp extends Application {
         // Обработчик щелчка по изображению игрового автомата
         view.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
             if (action == null) return;
+            if (!initRound()) return;
 
-            if (action.process()) {
-                updateStatsUI();
-                if (initRound()) {
-                    lblHint.setText("Монетка принята! Кликните по автомату для нового раунда.");
-                }
-            } else {
-                action = null;
-                view.setImage(coinSplashImage);
-                lblHint.setText("Игра окончена. Нажмите «Начать игру» для нового раунда.");
-                updateMachineScreen(
-                        "[ $ ]  [ $ ]  [ $ ]",
-                        "ИГРА ОКОНЧЕНА",
-                        "Итоговый баланс: " + player1.getNumber(),
-                        "Нажмите «Начать игру»"
-                );
-            }
+            action.process();
             updateStatsUI();
         });
 
@@ -113,16 +107,22 @@ public class SlotMachineApp extends Application {
         lblHint.setTextFill(Color.web("#F0F4F8"));
 
         Button btnPay = new Button("Кинуть монетку (+1)");
-        btnPay.setStyle("-fx-font-size: 14px; -fx-background-color: #FFD700; -fx-text-fill: #1A1A1A; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 8 16 8 16;");
+        btnPay.setStyle("-fx-font-size: 13px; -fx-background-color: #FFD700; -fx-text-fill: #1A1A1A; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 8 12 8 12;");
         btnPay.setCursor(Cursor.HAND);
         btnPay.setOnAction(this::onPay);
 
         Button btnStart = new Button("Начать игру");
-        btnStart.setStyle("-fx-font-size: 14px; -fx-background-color: #43A047; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 8 18 8 18;");
+        btnStart.setStyle("-fx-font-size: 13px; -fx-background-color: #43A047; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 8 14 8 14;");
         btnStart.setCursor(Cursor.HAND);
         btnStart.setOnAction(this::onStart);
 
-        HBox controlsBox = new HBox(20, btnPay, btnStart);
+        btnStop = new Button("Завершить");
+        btnStop.setStyle("-fx-font-size: 13px; -fx-background-color: #E53935; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 8 14 8 14;");
+        btnStop.setCursor(Cursor.HAND);
+        btnStop.setDisable(true);
+        btnStop.setOnAction(this::onStop);
+
+        HBox controlsBox = new HBox(12, btnPay, btnStart, btnStop);
         controlsBox.setAlignment(Pos.CENTER);
         controlsBox.setPadding(new Insets(10, 14, 14, 14));
 
@@ -138,10 +138,11 @@ public class SlotMachineApp extends Application {
 
         updateStatsUI();
         updateMachineScreen(
-                "[ $ ]  [ $ ]  [ $ ]",
+                "[ $ ] [ $ ] [ $ ]",
                 "ВСТАВЬТЕ МОНЕТКУ",
                 "Автомат готов к игре",
-                "Нажмите «Начать игру»"
+                "Нажмите «Начать игру»",
+                "Бонус: Серия побед (0/3)"
         );
 
         Scene scene = new Scene(root, 520, 710);
@@ -162,45 +163,92 @@ public class SlotMachineApp extends Application {
     // Создает стилизованный ретро-экран, расположенный точно поверх экрана на изображении автомата
     private VBox createMachineScreenOverlay() {
         lblScreenReels = new Label();
-        lblScreenReels.setFont(Font.font("Consolas", FontWeight.BOLD, 17));
+        lblScreenReels.setFont(Font.font("Consolas", FontWeight.BOLD, 14));
         lblScreenReels.setTextAlignment(TextAlignment.CENTER);
-        lblScreenReels.setWrapText(true);
+        lblScreenReels.setWrapText(false);
 
         lblScreenResult = new Label();
-        lblScreenResult.setFont(Font.font("System", FontWeight.BOLD, 13));
+        lblScreenResult.setFont(Font.font("System", FontWeight.BOLD, 12));
         lblScreenResult.setTextAlignment(TextAlignment.CENTER);
-        lblScreenResult.setWrapText(true);
+        lblScreenResult.setWrapText(false);
 
         lblScreenStrategy = new Label();
-        lblScreenStrategy.setFont(Font.font("System", FontWeight.SEMI_BOLD, 11));
+        lblScreenStrategy.setFont(Font.font("System", FontWeight.SEMI_BOLD, 10.5));
         lblScreenStrategy.setTextFill(Color.web("#80CBC4"));
         lblScreenStrategy.setTextAlignment(TextAlignment.CENTER);
-        lblScreenStrategy.setWrapText(true);
+        lblScreenStrategy.setWrapText(false);
 
         lblScreenDetails = new Label();
-        lblScreenDetails.setFont(Font.font("System", 11));
+        lblScreenDetails.setFont(Font.font("System", 10.5));
         lblScreenDetails.setTextFill(Color.web("#CFD8DC"));
         lblScreenDetails.setTextAlignment(TextAlignment.CENTER);
-        lblScreenDetails.setWrapText(true);
+        lblScreenDetails.setWrapText(false);
 
-        VBox overlay = new VBox(5, lblScreenReels, lblScreenResult, lblScreenStrategy, lblScreenDetails);
+        lblScreenBonus = new Label();
+        lblScreenBonus.setFont(Font.font("System", FontWeight.BOLD, 10.5));
+        lblScreenBonus.setTextFill(Color.web("#FFE082"));
+        lblScreenBonus.setTextAlignment(TextAlignment.CENTER);
+        lblScreenBonus.setWrapText(false);
+
+        VBox overlay = new VBox(3, lblScreenReels, lblScreenResult, lblScreenStrategy, lblScreenDetails, lblScreenBonus);
         overlay.setAlignment(Pos.CENTER);
-        overlay.setPadding(new Insets(8));
-        overlay.setLayoutX(102);
-        overlay.setLayoutY(193);
-        overlay.setPrefSize(202, 137);
-        overlay.setMaxSize(202, 137);
+        overlay.setPadding(new Insets(5, 6, 5, 6));
+        overlay.setLayoutX(101);
+        overlay.setLayoutY(192);
+        overlay.setPrefSize(204, 139);
+        overlay.setMaxSize(204, 139);
         overlay.setMouseTransparent(true);
         overlay.setStyle("-fx-background-color: rgba(24, 38, 37, 0.90); -fx-background-radius: 6; -fx-border-color: #5D7A78; -fx-border-width: 1.5; -fx-border-radius: 6;");
         return overlay;
     }
 
-    // Отображает результат розыгрыша и активную стратегию на центральном экране автомата
-    private void updateMachineScreen(String reels, String resultTitle, String strategyName, String details) {
+    // Обрабатывает итог раунда, запрашивает бонус у координатора зала и обновляет экран
+    private void onRoundFinished(String reels, String resultTitle, String strategyName,
+                                 String details, boolean win, int bet, int prize) {
+        roundSequence++;
+        RoundResult roundResult = new RoundResult(
+                roundSequence,
+                MACHINE_ID,
+                bet,
+                prize,
+                win ? RoundResult.Outcome.WIN : RoundResult.Outcome.LOSS
+        );
+
+        int bonus = bonusCoordinator.processRound(roundResult);
+        String updatedDetails = details;
+        String bonusText;
+
+        if (bonus > 0) {
+            player1.addNumber(bonus);
+            updatedDetails = "Баланс: " + player1.getNumber() + " монет";
+            bonusText = "★ БОНУС +" + bonus + " (Серия побед!)";
+        } else {
+            bonusText = "Серия побед: " + formatStreakProgress();
+        }
+
+        updateMachineScreen(reels, resultTitle, strategyName, updatedDetails, bonusText);
+
+        lblHint.setText(player1.getNumber() > 0
+                ? "Кликните по автомату для нового спина или «Завершить»."
+                : "Монет: 0. Киньте монетку или нажмите «Завершить».");
+    }
+
+    private String formatStreakProgress() {
+        int streak = bonusCoordinator.getCurrentWinStreak();
+        int step = (streak == 0) ? 0 : ((streak % WinStreakStrategy.STREAK_LENGTH == 0)
+                ? WinStreakStrategy.STREAK_LENGTH
+                : streak % WinStreakStrategy.STREAK_LENGTH);
+        return step + "/" + WinStreakStrategy.STREAK_LENGTH;
+    }
+
+    // Отображает результат розыгрыша, стратегию и бонус на центральном экране автомата
+    private void updateMachineScreen(String reels, String resultTitle, String strategyName,
+                                     String details, String bonusText) {
         lblScreenReels.setText(reels);
         lblScreenResult.setText(resultTitle);
         lblScreenStrategy.setText(strategyName);
         lblScreenDetails.setText(details);
+        lblScreenBonus.setText(bonusText);
 
         if (resultTitle.contains("ВЫИГРЫШ")) {
             lblScreenReels.setTextFill(Color.web("#FFD700"));
@@ -223,28 +271,59 @@ public class SlotMachineApp extends Application {
     public void onPay(ActionEvent actionEvent) {
         player1.addNumber(1);
         updateStatsUI();
-        lblHint.setText("Монетка добавлена! Нажмите «Начать игру».");
         if (action == null) {
+            lblHint.setText("Монетка добавлена! Нажмите «Начать игру».");
             updateMachineScreen(
-                    "[ $ ]  [ $ ]  [ $ ]",
+                    "[ $ ] [ $ ] [ $ ]",
                     "МОНЕТА ПРИНЯТА",
                     "Баланс: " + player1.getNumber() + " монет",
-                    "Нажмите «Начать игру»"
+                    "Нажмите «Начать игру»",
+                    "Серия побед: " + formatStreakProgress()
             );
+        } else {
+            lblHint.setText("Монетка добавлена! Кликните по автомату для спина.");
         }
     }
 
-    // Запускает игру после проверки наличия монетки и загружает экран автомата
+    // Запускает игровой режим без списания до первого клика по автомату
     public void onStart(ActionEvent actionEvent) {
-        if (!initRound()) return;
+        if (player1.getNumber() < 1) {
+            lblHint.setText("Нет монет! Нажмите «Кинуть монетку (+1)».");
+            updateMachineScreen(
+                    "[ ! ] [ ! ] [ ! ]",
+                    "НЕТ МОНЕТОК",
+                    "Баланс: 0 монет",
+                    "Киньте монетку (+1)",
+                    "Серия побед: " + formatStreakProgress()
+            );
+            return;
+        }
         view.setImage(slotMachineImage);
-        action = new ActionChain(player1, this::updateMachineScreen);
+        action = new ActionChain(player1, this::onRoundFinished);
+        btnStop.setDisable(false);
         lblHint.setText("Кликните по игровому автомату для розыгрыша!");
         updateMachineScreen(
-                "[ ? ]  [ ? ]  [ ? ]",
-                "ИГРА НАЧАТА",
-                "Раунд №" + player1.getCount(),
-                "Кликните по автомату!"
+                "[ ? ] [ ? ] [ ? ]",
+                "АВТОМАТ ГОТОВ",
+                "Ставка: 1 монета за спин",
+                "Кликните по автомату!",
+                "Серия побед: " + formatStreakProgress()
+        );
+        updateStatsUI();
+    }
+
+    // Завершает игру по желанию пользователя и возвращает заставку автомата
+    public void onStop(ActionEvent actionEvent) {
+        action = null;
+        btnStop.setDisable(true);
+        view.setImage(coinSplashImage);
+        lblHint.setText("Игра завершена. Нажмите «Начать игру» для нового раунда.");
+        updateMachineScreen(
+                "[ $ ] [ $ ] [ $ ]",
+                "ИГРА ОКОНЧЕНА",
+                "Итоговый баланс: " + player1.getNumber(),
+                "Нажмите «Начать игру»",
+                "Серия побед: " + formatStreakProgress()
         );
         updateStatsUI();
     }
@@ -252,19 +331,17 @@ public class SlotMachineApp extends Application {
     // Проверяет наличие средств у игрока и списывает 1 монетку за раунд
     public boolean initRound() {
         if (!player1.pay(1)) {
+            action = null;
+            btnStop.setDisable(true);
+            view.setImage(coinSplashImage);
+            lblHint.setText("Монеты закончились! Киньте монетку, чтобы продолжить.");
             updateMachineScreen(
-                    "[ ! ]  [ ! ]  [ ! ]",
+                    "[ ! ] [ ! ] [ ! ]",
                     "НЕТ МОНЕТОК",
                     "Баланс: 0 монет",
-                    "Киньте монетку (+1)"
+                    "Киньте монетку (+1)",
+                    "Серия побед: " + formatStreakProgress()
             );
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-            alert.setTitle("Нет монеток");
-            alert.setHeaderText("Средств на счете недостаточно, еще монетку плисс!");
-            alert.show();
-            action = null;
-            view.setImage(coinSplashImage);
-            lblHint.setText("Киньте монетку, чтобы продолжить игру.");
             updateStatsUI();
             return false;
         }
