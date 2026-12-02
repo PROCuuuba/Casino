@@ -1,12 +1,8 @@
 package chain;
 
-import javafx.scene.control.Alert;
-import javafx.scene.control.ButtonBar;
-import javafx.scene.control.ButtonType;
 import model.Player;
 
 import java.time.LocalDateTime;
-import java.util.Optional;
 
 // Обработчик выигрыша (1-е звено): смешивает входной запрос с памятью и временем и решает судьбу выигрыша
 public class PositiveHandler extends Handler {
@@ -56,22 +52,15 @@ public class PositiveHandler extends Handler {
         player.addNumber(WIN_REWARD);
 
         updateScreen(
-                "[ 7 ]  [ 7 ]  [ 7 ]",
-                "ВЫИГРЫШ! +" + WIN_REWARD + " МОНЕТЫ",
+                "[ 7 ] [ 7 ] [ 7 ]",
+                "ВЫИГРЫШ! +2 МОН.",
                 strategyName,
-                "Баланс: " + player.getNumber() + " монет"
+                "Баланс: " + player.getNumber() + " монет",
+                true,
+                1,
+                WIN_REWARD
         );
 
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Вы выиграли!");
-        alert.setHeaderText("Поздравляем! На экране выпала комбинация 7-7-7 (+" + WIN_REWARD + " монеты)!");
-        alert.setContentText("Стратегия: " + strategyName + "\nВаш баланс: " + player.getNumber() + " монет.");
-
-        ButtonType continuePlay = new ButtonType("Играть на выигранное", ButtonBar.ButtonData.YES);
-        ButtonType takeMoney = new ButtonType("Забрать выигрыш", ButtonBar.ButtonData.NO);
-        alert.getButtonTypes().setAll(continuePlay, takeMoney);
-
-        Optional<ButtonType> option = alert.showAndWait();
-        return option.isPresent() && option.get().getButtonData() == ButtonBar.ButtonData.YES;
+        return true;
     }
 }
