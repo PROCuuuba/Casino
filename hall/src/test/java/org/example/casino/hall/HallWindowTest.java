@@ -133,7 +133,7 @@ class HallWindowTest {
                 wait.play();
             });
             completed.get(2, TimeUnit.SECONDS);
-            assertEquals("🪙 25", ((Label) hall.getScene().lookup("#balance")).getText());
+            assertEquals("$ 25", ((Label) hall.getScene().lookup("#balance")).getText());
             play(hall, "barkalov.gamble", game -> {
                 Parent root = game.getScene().getRoot();
                 button(root, "Монета → тикет").fire();
@@ -234,7 +234,7 @@ class HallWindowTest {
             });
             play(hall, "larin.threerows", game -> {
                 Parent root = game.getScene().getRoot();
-                assertEquals("🪙 " + balance.getCoins(), ((Label) hall.getScene().lookup("#balance")).getText());
+                assertEquals("$ " + balance.getCoins(), ((Label) hall.getScene().lookup("#balance")).getText());
                 assertTrue(labels(root).contains("Тикетов: " + balance.getTickets(Tiket.LARIN)));
                 button(root, "В каталог").fire();
             });
