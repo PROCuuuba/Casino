@@ -17,7 +17,9 @@
 .list-cell:filled:selected { -fx-background-color: #754231; -fx-text-fill: #fff4d5; }
 .main-button, .coin-button, .card-button { -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 7; }
 .main-button { -fx-background-color: linear-gradient(to bottom, #cc7046, #91442f); -fx-text-fill: white; }
+.main-button:hover { -fx-background-color: linear-gradient(to bottom, #de8245, #a95239); }
 .coin-button { -fx-background-color: linear-gradient(to bottom, #f0ca5c, #c78d2d); -fx-text-fill: #38230d; }
+.coin-button:hover { -fx-background-color: linear-gradient(to bottom, #f7d97a, #d89b37); }
 .cards { -fx-padding: 2; }
 .game-card { -fx-pref-width: 142; -fx-min-height: 138; -fx-padding: 11; -fx-background-color: linear-gradient(to bottom, #321c22, #241419); -fx-background-radius: 12; -fx-border-color: #956f43; -fx-border-radius: 12; -fx-border-width: 1; -fx-alignment: center; -fx-cursor: hand; }
 .game-card:hover { -fx-background-color: linear-gradient(to bottom, #43252a, #2e191e); -fx-effect: dropshadow(gaussian, rgba(237,178,72,0.35), 12, 0.25, 0, 0); }
