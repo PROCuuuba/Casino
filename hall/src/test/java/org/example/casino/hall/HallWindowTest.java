@@ -7,6 +7,8 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.control.TableView;
+import javafx.scene.control.ComboBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -15,6 +17,10 @@ import javafx.util.Duration;
 import org.example.casino.BalanceManager;
 import org.example.casino.GameMachine;
 import org.example.casino.Tiket;
+import org.example.casino.RoundReporter;
+import org.example.casino.RoundResult;
+import org.example.casino.HallStrategy;
+import org.example.casino.hall.strategies.HallStrategies;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -138,6 +144,15 @@ class HallWindowTest {
                 button(root, "В каталог").fire();
             });
             assertEquals(24, balance.getCoins());
+            button(hall.getScene().getRoot(), "История раундов").fire();
+            Stage history = historyWindow();
+            var table = historyTable(history);
+            assertEquals(1, table.getItems().size());
+            RoundResult recorded = table.getItems().getFirst().round();
+            assertEquals("putilin.pouches", recorded.machineId());
+            assertEquals(25, recorded.bet());
+            assertEquals(settled[0] - 75, recorded.prize());
+            history.close();
         });
     }
     @Test
@@ -225,6 +240,93 @@ class HallWindowTest {
             });
         });
     }
+    @Test
+    void historyShowsAllGamesOnceAndSurvivesReopening() throws Exception {
+        withHall(hall -> {
+            Parent root = hall.getScene().getRoot();
+            button(root, "История раундов").fire();
+            Stage window = historyWindow();
+            TableView<RoundHistory.Entry> table = historyTable(window);
+            assertTrue(table.getItems().isEmpty());
+            var games = GameCatalog.discover().machines().stream()
+                    .filter(game -> !game.id().equals("test.probe")).toList();
+            RoundResult last = null;
+            int coins = BalanceManager.getInstance().getCoins();
+            for (GameMachine game : games) {
+                last = new RoundResult(RoundReporter.nextRoundId(), game.id(), 1, 0, RoundResult.Outcome.LOSS);
+                RoundReporter.report(last);
+            }
+            RoundReporter.report(last);
+            assertEquals(games.size(), table.getItems().size());
+            assertEquals(last, table.getItems().getFirst().round());
+            assertEquals(games.stream().map(GameMachine::title).collect(java.util.stream.Collectors.toSet()),
+                    table.getItems().stream().map(RoundHistory.Entry::machineTitle).collect(java.util.stream.Collectors.toSet()));
+            assertEquals(coins, BalanceManager.getInstance().getCoins());
+            button(window.getScene().getRoot(), "Закрыть").fire();
+            RoundReporter.report(new RoundResult(RoundReporter.nextRoundId(), games.getFirst().id(), 0, 0,
+                    RoundResult.Outcome.LOSS));
+            button(root, "История раундов").fire();
+            assertEquals(window, historyWindow());
+            assertEquals(games.size() + 1, table.getItems().size());
+            assertTrue(((Label) window.getScene().lookup("#roundHistorySummary")).getText()
+                    .contains("Раундов: " + (games.size() + 1)));
+            window.close();
+        });
+    }
+
+    @Test
+    void historyDisplaysBonusWithoutCreditingItAgain() throws Exception {
+        withHall(hall -> {
+            @SuppressWarnings("unchecked")
+            ComboBox<HallStrategy> strategies = (ComboBox<HallStrategy>) hall.getScene().lookup("#strategyBox");
+            strategies.getSelectionModel().select(strategies.getItems().stream()
+                    .filter(strategy -> strategy instanceof HallStrategies.FirstSuccessStrategy).findFirst().orElseThrow());
+            RoundResult round = new RoundResult(RoundReporter.nextRoundId(), "putilin.pouches", 10, 20, RoundResult.Outcome.WIN);
+            RoundReporter.report(round);
+            assertEquals(3, BalanceManager.getInstance().getCoins());
+            button(hall.getScene().getRoot(), "История раундов").fire();
+            Stage window = historyWindow();
+            var entry = historyTable(window).getItems().getFirst();
+            assertEquals(round, entry.round());
+            assertEquals("Рулетка — Путилин", entry.machineTitle());
+            assertEquals(3, entry.bonus());
+            RoundReporter.report(round);
+            assertEquals(1, historyTable(window).getItems().size());
+            window.close();
+            button(hall.getScene().getRoot(), "История раундов").fire();
+            assertEquals(3, BalanceManager.getInstance().getCoins());
+            assertTrue(((Label) historyWindow().getScene().lookup("#roundHistorySummary")).getText().contains("Бонусы: 3 мон."));
+            historyWindow().close();
+        });
+    }
+
+    @Test
+    void closingHallClosesHistoryAndUnsubscribesFromNewRounds() throws Exception {
+        withHall(hall -> {
+            @SuppressWarnings("unchecked")
+            ComboBox<HallStrategy> strategies = (ComboBox<HallStrategy>) hall.getScene().lookup("#strategyBox");
+            strategies.getSelectionModel().select(strategies.getItems().stream()
+                    .filter(strategy -> strategy instanceof HallStrategies.FirstSuccessStrategy).findFirst().orElseThrow());
+            button(hall.getScene().getRoot(), "История раундов").fire();
+            Stage window = historyWindow();
+            hall.close();
+            assertFalse(window.isShowing());
+            RoundReporter.report(new RoundResult(RoundReporter.nextRoundId(), "putilin.pouches", 1, 2, RoundResult.Outcome.WIN));
+            assertEquals(0, BalanceManager.getInstance().getCoins());
+            assertTrue(historyTable(window).getItems().isEmpty());
+        });
+    }
+
+    private static Stage historyWindow() {
+        return Window.getWindows().stream().filter(Stage.class::isInstance).map(Stage.class::cast)
+                .filter(stage -> "История раундов".equals(stage.getTitle())).findFirst().orElseThrow();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static TableView<RoundHistory.Entry> historyTable(Stage stage) {
+        return (TableView<RoundHistory.Entry>) stage.getScene().lookup("#roundHistoryTable");
+    }
+
     private static GameMachine select(Stage hall, String id) {
         @SuppressWarnings("unchecked")
         var list = (ListView<GameMachine>) hall.getScene().lookup("#machines");
