@@ -101,6 +101,7 @@ public class HelloController {
                         + " монет за раунд на автомате «" + round.machineId() + "».")));
         bonusCoordinator.addRoundListener(historyListener);
         balanceManager.addListener(balanceListener);
+        balance.setText("$ " + balanceManager.getCoins());
         music.start();
 
         // --- СЕКРЕТНАЯ КОМБИНАЦИЯ K + J + L ---
@@ -152,7 +153,7 @@ public class HelloController {
 
     private void refreshBalance(int coins) {
         Platform.runLater(() -> {
-            if (!closed) balance.setText("🪙 " + coins);
+            if (!closed) balance.setText("$ " + coins);
         });
     }
 
