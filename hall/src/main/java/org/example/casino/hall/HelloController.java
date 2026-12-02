@@ -4,6 +4,7 @@ import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -11,16 +12,19 @@ import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 import org.example.casino.BalanceManager;
 import org.example.casino.GameMachine;
+import org.example.casino.hall.strategies.HallStrategies;
 
 public class HelloController {
     private final GameCatalog catalog;
     private final BalanceManager balanceManager = BalanceManager.getInstance();
     private final BackgroundMusic music = new BackgroundMusic();
+    private final BonusCoordinator bonusCoordinator = new BonusCoordinator(HallStrategies.all().getFirst());
 
     @FXML private ListView<GameMachine> machines;
     @FXML private FlowPane cards;
     @FXML private Button playButton;
     @FXML private Button musicButton;
+    @FXML private ComboBox<org.example.casino.HallStrategy> strategyBox;
     @FXML private Label status;
     @FXML private Label balance;
 
@@ -47,6 +51,30 @@ public class HelloController {
         machines.getSelectionModel().selectedItemProperty().addListener((value, oldMachine, newMachine) -> refreshCards());
         machines.getSelectionModel().selectFirst();
         refreshCards();
+        strategyBox.getItems().setAll(HallStrategies.all());
+        strategyBox.setValue(bonusCoordinator.getStrategy());
+        strategyBox.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(org.example.casino.HallStrategy strategy) {
+                return strategy == null ? null : strategy.getName();
+            }
+
+            @Override
+            public org.example.casino.HallStrategy fromString(String name) {
+                return strategyBox.getItems().stream()
+                        .filter(strategy -> strategy.getName().equals(name))
+                        .findFirst().orElse(null);
+            }
+        });
+        strategyBox.valueProperty().addListener((value, oldStrategy, newStrategy) -> {
+            if (newStrategy != null) {
+                bonusCoordinator.setStrategy(newStrategy);
+                status.setText("Стратегия бонусов: «" + newStrategy.getName() + "». Применяется со следующего раунда.");
+            }
+        });
+        bonusCoordinator.addBonusListener((round, bonus) -> Platform.runLater(() -> status.setText(
+                "Бонус по стратегии «" + bonusCoordinator.getStrategy().getName() + "»: +" + bonus
+                        + " монет за раунд на автомате «" + round.machineId() + "».")));
         balanceManager.addListener(coins -> Platform.runLater(() -> balance.setText("🪙 " + coins)));
         music.start();
     }

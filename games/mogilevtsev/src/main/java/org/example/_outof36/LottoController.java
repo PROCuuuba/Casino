@@ -153,11 +153,18 @@ public final class LottoController {
         if (result.prize() > 0) {
             balance.addTickets(Tiket.MOGILEVTSEV, result.prize());
         }
+        reportRound(LottoRules.STAKE, result.prize());
         if (showResult) {
             roundResult.setText("Совпало %d из %d · Приз %s монет"
                     .formatted(result.matches().size(), LottoRules.PICKS, numberFormat.format(result.prize())));
             updateControls();
         }
+    }
+    private void reportRound(int bet, int prize) {
+        org.example.casino.RoundReporter.report(new org.example.casino.RoundResult(
+                org.example.casino.RoundReporter.nextRoundId(), Tiket.MOGILEVTSEV.id, bet, prize,
+                prize > bet ? org.example.casino.RoundResult.Outcome.WIN
+                        : org.example.casino.RoundResult.Outcome.LOSS));
     }
     private void reveal(int index, LottoRules.Result result) {
         int number = result.drawn().get(index);
